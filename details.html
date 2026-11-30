@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aritheia: technical details</title>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Aritheia">
+<meta property="og:title" content="Aritheia: technical details">
+<meta property="og:url" content="https://www.aritheia.com/details.html">
+<meta property="og:description" content="Aritheia is an open-source computational integrity framework for AI infrastructure: it checks whether an accelerator and its software stack return the exact right numbers, bit for bit, and sorts findings into four actionable classes.">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="Aritheia is an open-source computational integrity framework for AI infrastructure: it checks whether an accelerator and its software stack return the exact right numbers, bit for bit, and sorts findings into four actionable classes.">
+<script>
+(function () {
+  var d = document.documentElement, t = null, l = null;
+  try { t = localStorage.getItem('aritheia-theme'); l = localStorage.getItem('aritheia-lang'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  if (l !== 'zh' && l !== 'en') l = (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  d.setAttribute('data-theme', t); d.lang = l;
+})();
+</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-title-en="Aritheia: technical details" data-title-zh="Aritheia：技术细节">
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="arm0" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="23.34" cy="39.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask><mask id="arm1" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="32.00" cy="24.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask><mask id="arm2" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="40.66" cy="39.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask></defs><g fill="none" stroke="currentColor" stroke-width="5.4"><circle cx="32.00" cy="24.50" r="13.2" mask="url(#arm0)"/><circle cx="40.66" cy="39.50" r="13.2" mask="url(#arm1)"/><circle cx="23.34" cy="39.50" r="13.2" mask="url(#arm2)"/></g></svg>
+      Aritheia
+      <small><span class="en">Technical details</span><span class="zh">技术细节</span></small>
+    </a>
+    <nav class="desk-nav" aria-label="Sections">
+      <a href="index.html"><span class="en">Home</span><span class="zh">首页</span></a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a href="#classes"><span class="en">Four classes</span><span class="zh">四个 class</span></a>
+      <a href="#measured"><span class="en">Measured</span><span class="zh">实测</span></a>
+      <a href="#checks"><span class="en">Checks</span><span class="zh">检查什么</span></a>
+      <a href="#commands"><span class="en">Commands</span><span class="zh">命令</span></a>
+      <a href="#exits"><span class="en">Exit codes</span><span class="zh">exit code</span></a>
+      <a href="#platforms"><span class="en">Platforms</span><span class="zh">平台</span></a>
+      <a href="#scope"><span class="en">Scope</span><span class="zh">适用范围</span></a>
+      <a href="#capabilities"><span class="en">Roadmap</span><span class="zh">能力与方向</span></a>
+      <a href="#install"><span class="en">Install</span><span class="zh">安装</span></a>
+    </nav>
+    <div class="toggles">
+      <a class="tbtn mob-page-link" href="index.html"><span class="en">Home</span><span class="zh">首页</span></a>
+      <button class="tbtn" id="theme-toggle" type="button" aria-pressed="false"><span class="en">Dark</span><span class="zh">深色</span></button>
+      <button class="tbtn" id="lang-toggle" type="button">中文</button>
+      <button class="tbtn menu-btn" id="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap">
+      <a href="index.html"><span class="en">← Back to Home</span><span class="zh">← 返回首页</span></a>
+      <a href="#classes"><span class="en">Four classes</span><span class="zh">四个 class</span></a>
+      <a href="#measured"><span class="en">Measured runs</span><span class="zh">实测记录</span></a>
+      <a href="#checks"><span class="en">What it checks</span><span class="zh">检查什么</span></a>
+      <a href="#commands"><span class="en">Commands &amp; times</span><span class="zh">命令与用时</span></a>
+      <a href="#exits"><span class="en">Exit codes</span><span class="zh">exit code</span></a>
+      <a href="#platforms"><span class="en">Platforms</span><span class="zh">平台</span></a>
+      <a href="#scope"><span class="en">Scope</span><span class="zh">适用范围</span></a>
+      <a href="#capabilities"><span class="en">Capabilities &amp; roadmap</span><span class="zh">能力与方向</span></a>
+      <a href="#install"><span class="en">Install</span><span class="zh">安装</span></a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+<!-- ============ Hero ============ -->
+<div class="docs-hero">
+  <div class="wrap">
+    <div class="hero-kicker">
+      <span class="dot" aria-hidden="true"></span>
+      <span><span class="en"><span class="nw">A computational integrity framework</span> <span class="nw">for AI infrastructure</span> <span class="nw">· Technical reference</span></span><span class="zh">面向 <span class="nw">AI Infra</span> 的计算完整性框架 · 技术参考</span></span>
+    </div>
+    <div class="copy">
+      <h1>
+        <span class="en">Classification criteria, measured runs and scope</span>
+        <span class="zh">判据、<span class="nw">实测记录</span>与<span class="nw">适用范围</span></span>
+      </h1>
+      <p class="lead">
+        <span class="en">Aritheia is an open-source computational integrity framework for AI infrastructure: it runs calculations whose correct answer is uniquely determined, compares outputs bit for bit, re-verifies failures, and sorts what it finds into four classes, each with a clear way to resolve it:</span>
+        <span class="zh">Aritheia 是面向 <span class="nw">AI Infra</span> 的开源计算完整性框架：构造正确答案唯一确定的计算，逐位比对输出，对出错用例自动复核，再把结果归入四个 class，每个 class 对应明确的处理方式：</span>
+      </p>
+      <ul class="tally" aria-label="The four classes">
+        <li class="c-hw">
+          <span class="tl-left"><span class="mark"></span><span><span class="en">The hardware computed wrong</span><span class="zh">硬件算错</span><small><span class="en">hardware-level repair (SM masking) in private beta</span><span class="zh">硬件级修复（屏蔽故障 SM）在内测</span></small></span></span>
+          <span class="ex">exit 1</span>
+        </li>
+        <li class="c-known">
+          <span class="tl-left"><span class="mark"></span><span><span class="en">Software-stack defect</span><span class="zh">软件栈缺陷</span><small><span class="en">upgrade to the fixed version</span><span class="zh">升级到修复版本</span></small></span></span>
+          <span class="ex">exit 3</span>
+        </li>
+        <li class="c-det">
+          <span class="tl-left"><span class="mark"></span><span><span class="en">Source not determined</span><span class="zh">来源未定</span><small><span class="en">re-check on a same-model device</span><span class="zh">换同型号设备复查</span></small></span></span>
+          <span class="ex">exit 1</span>
+        </li>
+        <li class="c-set">
+          <span class="tl-left"><span class="mark"></span><span><span class="en">Less precise than you think</span><span class="zh">实际精度与声明不同</span><small><span class="en">change the setting</span><span class="zh">修改精度设置</span></small></span></span>
+          <span class="ex">exit 0 / 1</span>
+        </li>
+      </ul>
+      <div class="cta">
+        <a class="btn" href="#classes"><span class="en">The four classes</span><span class="zh">看四个 class</span></a>
+        <a class="btn ghost" href="#install"><span class="en">Install</span><span class="zh">安装</span></a>
+      </div>
+    </div>
+
+    <div class="term" role="group" aria-label="Example output">
+      <div class="bar" role="tablist">
+        <button type="button" role="tab" id="tab-hw" aria-selected="true" aria-controls="out-hw"><span class="en">Faulty GPU</span><span class="zh">故障 GPU</span></button>
+        <button type="button" role="tab" id="tab-kn" aria-selected="false" aria-controls="out-kn"><span class="en">B300, unpatched</span><span class="zh">B300 修复前</span></button>
+        <button type="button" role="tab" id="tab-tpu" aria-selected="false" aria-controls="out-tpu">Google TPU</button>
+        <button type="button" role="tab" id="tab-ok" aria-selected="false" aria-controls="out-ok"><span class="en">Healthy GPU</span><span class="zh">正常 GPU</span></button>
+      </div>
+<pre id="out-hw" role="tabpanel" aria-labelledby="tab-hw"><span class="d"># <span class="en">Known-faulty RTX series GPU in project test server · run --profile quick</span><span class="zh">项目测试服务器上一块已知有故障的 RTX series GPU · run --profile quick</span></span>
+exit code                       <span class="bad">1</span>
+soak                            801 rounds, <span class="bad">190 failed</span>
+check                           57 exact probes mismatched
+                                + native probe anomaly
+<span class="bad">Hardware-type anomalies          192</span>
+Known software-stack issues     0
+Unexplained or not attributed   0</pre>
+<pre id="out-kn" role="tabpanel" aria-labelledby="tab-kn" hidden><span class="d"># B300 · 2026-11-28</span>
+<span class="d">$ aritheia run --profile quick --device cuda:0</span>
+<span class="d">…</span>
+Platform: compute capability 10.3 · cuBLAS 13.4.1 (package 13.4.1.3)
+<span class="kn">KNOWN ISSUE (KNOWN-8)</span>: this cuBLAS version has a published
+  split-K defect (NVIDIA CUB-6580689; …)
+<span class="d">…</span>
+      role          device   path   runs failed  bitwise identical
+      original      cuda:0   bf16      1      1  yes
+      repeat        cuda:0   bf16      3      3  yes
+      other device  cpu      bf16      2      0  -
+      wider path    cuda:0   fp32      1      0  -
+<span class="d">…</span>
+── Profile quick on cuda:0: <span class="kn">KNOWN_SOFTWARE_STACK_ISSUE</span> (2.9 min)
+Hardware-type anomalies: 0. <span class="kn">Known software-stack issues: 10.</span>
+Unexplained or not attributed result errors: 0.
+  check     <span class="ok">NO_ANOMALY_OBSERVED</span>         exit 0  77 s
+  coverage  <span class="kn">KNOWN_SOFTWARE_STACK_ISSUE</span>  exit 3  24 s</pre>
+<pre id="out-tpu" role="tabpanel" aria-labelledby="tab-tpu" hidden><span class="d"># Google TPU · <span class="en">operator checks (software stack)</span><span class="zh">算子检查（软件栈）</span></span>
+<span class="d">…</span>
+── Operator checks ──
+<span class="d">…</span> Hardware-type anomalies: 0. Known software-stack issues: 0.
+<span class="bad">Unexplained or not attributed result errors: 4.</span>
+    complex_tan_tanh [eager] {'fn': 'tanh'}: ACCELERATOR_DETERMINISTIC
+      role          device   path   runs failed  bitwise identical
+      original      tpu      None      1      1  yes
+      repeat        tpu      None      3      3  yes
+      other device  cpu      None      2      0  -
+<span class="d">…</span>
+      RESULT ERROR [eager] {'fn': 'tanh'}: max |error| 1 at index 2:
+        got np.complex128(-0j), want np.complex128(1+0j)</pre>
+<pre id="out-ok" role="tabpanel" aria-labelledby="tab-ok" hidden><span class="d"># RTX series, <span class="en">compute capability 12.0</span><span class="zh">compute capability 12.0</span> · 2026-11-28</span>
+<span class="d">$ aritheia run</span>
+<span class="d">…</span>
+  Native SM probe: <span class="ok">NO_ANOMALY_OBSERVED</span>
+    smid_mma_bf16: PASS_OBSERVED, 188/188 logical SMs, <span class="d">…</span>
+    smid_ffma_fp32: PASS_OBSERVED, 188/188 logical SMs, <span class="d">…</span>
+<span class="d">…</span>
+cuda:0 · <span class="d">…</span> | 2704 rounds | <span class="ok">failed 0</span> | <span class="d">…</span>
+<span class="d">…</span>
+── Profile quick on cuda:0: <span class="ok">NO_ANOMALY_OBSERVED</span> (2.4 min)
+  check     <span class="ok">NO_ANOMALY_OBSERVED</span>  exit 0  69 s
+  soak      <span class="ok">NO_ANOMALY_OBSERVED</span>  exit 0  69 s
+  coverage  <span class="ok">NO_ANOMALY_OBSERVED</span>  exit 0   5 s</pre>
+      <div class="cap">
+        <span class="en">Faulty GPU: values from the test records, laid out as terminal output. B300, TPU and healthy GPU: excerpts of raw logs, shortened and wrapped ("…" marks cut text).</span>
+        <span class="zh">故障 GPU：测试记录中的数值，按终端输出排版。B300、TPU 和正常 GPU：原始日志摘录，有删节和换行（“…”表示删去的部分）。</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Section Jump Bar -->
+<nav class="subjump" aria-label="Jump to section">
+  <div class="wrap">
+    <a href="#classes"><span class="idx">01</span><span class="en">Four classes</span><span class="zh">四个 class</span></a>
+    <a href="#measured"><span class="idx">02</span><span class="en">Measured runs</span><span class="zh">实测记录</span></a>
+    <a href="#checks"><span class="idx">03</span><span class="en">What it checks</span><span class="zh">检查什么</span></a>
+    <a href="#commands"><span class="idx">04</span><span class="en">Commands &amp; times</span><span class="zh">命令与用时</span></a>
+    <a href="#exits"><span class="idx">05</span><span class="en">Exit codes</span><span class="zh">exit code</span></a>
+    <a href="#platforms"><span class="idx">06</span><span class="en">Platforms</span><span class="zh">平台</span></a>
+    <a href="#scope"><span class="idx">07</span><span class="en">Scope</span><span class="zh">适用范围</span></a>
+    <a href="#capabilities"><span class="idx">08</span><span class="en">Capabilities &amp; roadmap</span><span class="zh">能力与方向</span></a>
+    <a href="#install"><span class="idx">09</span><span class="en">Install</span><span class="zh">安装</span></a>
+  </div>
+</nav>
+
+<!-- ============ 01 Four classes ============ -->
+<section class="band" id="classes">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">01</span>
+      <h2><span class="en">Four classes, each with a clear next step</span><span class="zh">四个 class，各自对应明确的下一步</span></h2>
+      <p>
+        <span class="en">Right and wrong are always decided on the host: by the exact answer for exact checks, and by an error bound derived from the arithmetic for rounded operations. Then up to 24 failures per run (at most 3 per precision path or operator) are re-run automatically: 3 more times on the same device, 2 times on another device of the machine (usually the CPU), and once on a wider precision path. The other device only locates the error; it is never the reference. From that evidence every finding lands in one of four classes, sorted by what you should do next.</span>
+        <span class="zh">对错始终由主机判定：精确检查依据主机算出的精确答案，涉及舍入的运算依据由算术推导出的误差界。随后，每次运行最多抽取 <span class="nw">24 个</span>出错用例（每条精度路径或每个算子最多 <span class="nw">3 个</span>）自动重跑：同一设备上再跑 <span class="nw">3 次</span>，本机另一设备（通常是 CPU）跑 <span class="nw">2 次</span>，更高精度的路径跑 <span class="nw">1 次</span>。另一设备只用于定位，从不当作参考答案。依据这些证据，每项发现按“接下来该做什么”归入四个 class 之一。</span>
+      </p>
+    </div>
+
+    <div class="four">
+      <!-- 1 Hardware -->
+      <article class="klass c-hw">
+        <header>
+          <span class="mark"></span>
+          <h3><span class="en">1 · The hardware computed wrong</span><span class="zh">1 · 硬件算错</span></h3>
+          <p class="act"><span class="en">Next: hardware-level repair, in private beta.</span><span class="zh">下一步：硬件级修复（内测中）。</span></p>
+        </header>
+        <dl>
+          <dt><span class="en">Evidence</span><span class="zh">判定依据</span></dt>
+          <dd><span class="en">Two counts in the product's output land here. <b>Hardware-type anomalies</b>: wrong only on the accelerator, right on the other device, and changing across repeats. <b>Consistent with this device's confirmed hardware anomaly</b>: wrong the same way every time, which on its own could be a library problem, but the same run holds independent hardware evidence: a native-probe anomaly localised to at most a quarter of the logical SMs, or intermittent hardware-type failures on the same precision path. The report names the evidence; without it, the failure goes to class 3 instead.</span><span class="zh">产品输出里有两个计数属于这个 class。<b class="nw">硬件类</b>：只在加速器上出错、另一设备上正确，且多次重跑结果不一致。<b class="nw">与本设备已确认的硬件异常一致</b>：每次都错得一样，单看它可能是库的问题，但同一次运行另有独立的硬件证据：原生探针把异常定位到不超过四分之一的逻辑 SM，或同一精度路径上出现了间歇性的硬件类失败。报告会注明依据哪条证据；没有独立证据的归入 class 3。</span></dd>
+          <dt><span class="en">Example</span><span class="zh">实例</span></dt>
+          <dd><span class="en">A known-faulty RTX series GPU in our project test server, quick profile: exit 1. 190 of 801 soak rounds failed (about 24%); 57 exact probes in <code>check</code> mismatched and the native BF16 probe reported an anomaly. Hardware type 192, registered 0, unexplained 0. A healthy GPU in the same server, same software: <span class="nw">1,047 rounds</span>, <span class="nw">0 failed</span>. The same faulty GPU also fails deterministically on some shapes (BF16 n × 128 × n at n = 256 and 1024, independent script) while its native BF16 probe has detected the faulty SM; such failures are what the second count is for.</span><span class="zh">以项目测试服务器上一块已知有故障的 RTX series GPU 为例，quick profile：exit code 1。soak <span class="nw">801 轮</span>中 <span class="nw">190 轮</span>失败（约 24%）；<code>check</code> 里 <span class="nw">57 个</span>精确探针不符，原生 BF16 探针报异常。硬件类 192，已登记 0，未归因 0。同一台服务器、同一套软件上的正常 GPU：<span class="nw">1,047 轮</span>，<span class="nw">0 失败</span>。这块故障 GPU 在部分形状上还会确定性出错（BF16 n × 128 × n，n = 256 和 1024，独立脚本），而它的原生 BF16 探针已探测到损坏的 SM 单元；第二个计数就是为这类情况准备的。</span></dd>
+          <dt><span class="en">Offline replay</span><span class="zh">离线复核</span></dt>
+          <dd><span class="en">Keep the run folder: every failure is saved and can be re-checked offline with <code>aritheia replay</code>, ready to show to the vendor or data-centre operator.</span><span class="zh">保留运行目录：每次失败均已完整保存，可用 <code>aritheia replay</code> 离线复核，可直接提供给供应商或机房查验。</span></dd>
+          <dt><span class="en">Hardware repair</span><span class="zh">硬件级修复</span></dt>
+          <dd><span class="en">Once a fault is localised to a specific execution unit (SM), masking that unit restores correct results. Hardware-level repair is in private beta (<a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta">request beta access →</a>) and is not part of this public release.</span><span class="zh">故障定位到具体执行单元（SM）后，可通过屏蔽该单元恢复正确计算。硬件级修复目前在内测（<a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta">申请内测 →</a>），未包含在当前公开版本中。</span></dd>
+        </dl>
+      </article>
+
+      <!-- 2 Known defect -->
+      <article class="klass c-known">
+        <header>
+          <span class="mark"></span>
+          <h3><span class="en">2 · Software-stack defect</span><span class="zh">2 · 软件栈缺陷</span></h3>
+          <p class="act"><span class="en">Next: upgrade to the fixed version.</span><span class="zh">下一步：升级到修复版本。</span></p>
+        </header>
+        <dl>
+          <dt><span class="en">Evidence</span><span class="zh">判定依据</span></dt>
+          <dd><span class="en">Every condition of a registered entry holds (versions, operator and path, shape, form of the wrong values), and its evidence rule is confirmed. For the cuBLAS entry: affected compute capability and cuBLAS version, BF16 or FP16, every repeat equal bitwise to the product without its last 1–<span class="nw">8 terms</span>, the CPU right, and a deterministic reproduction on the same device with the failing case's own shape and layouts. The values are still wrong on this stack, so the exit code is 3, not 0. Every failure is attributed to that defect, and the report names the fix.</span><span class="zh">已登记条目的所有条件均成立（版本范围、算子与路径、形状、错误值的形态），且满足证据规则。以 cuBLAS 条目为例：compute capability 和 cuBLAS 版本在受影响范围内，BF16 或 FP16，每次重跑都逐位等于漏掉末尾 1–<span class="nw">8 项</span>后的乘积，CPU 算对，且按失败用例自身的形状和布局在同一设备上稳定复现。由于当前软件栈算出的结果确实有误，exit code 为 3 而非 0；每一个错误都归因到这个缺陷，报告给出修复办法。</span></dd>
+          <dt><span class="en">Example</span><span class="zh">实例</span></dt>
+          <dd><span class="en">B300 right after <code>pip3 install torch</code> (PyTorch 2.15.0+cu132 with bundled cuBLAS 13.4.1.3). Both detection methods caught the defect. In the quick profile, the matrix-multiply coverage check (<code>matmul_coverage</code>) reported <span class="nw">10 cases</span>; the profile finished in <span class="nw">173 s</span> with exit 3. A random <code>soak</code> got <span class="nw">1 of 2,030</span> rounds wrong (zero-sum data, BF16, 1×80×4609×1024), which then reproduced on several B300 and B200 GPUs; Aritheia filed that case in class 3 (source not determined) at the time. Aritheia's two native probes passed on every execution unit, and deep probes then showed the arithmetic hardware was fine: the problem lies in a library kernel. The report names the defect, NVIDIA <span class="nw">CUB-6580689</span> (BF16/FP16 products drop the last contraction terms for certain K), and the version that fixes it: hardware type 0, registered 10, unexplained 0. Default installs on B200 and H200 gave the same verdict in <span class="nw">143 s</span> and <span class="nw">154 s</span>. With cuBLAS 13.4.3.11 the same profile exits 0 on the same H200 (see the measured runs below), and the same failing case computes correctly on B300.</span><span class="zh">B300 上直接执行 <code>pip3 install torch</code>（PyTorch 2.15.0+cu132，自带 cuBLAS 13.4.1.3）。两种检测手段都报出了这个缺陷：quick profile 中的矩阵乘覆盖检查（<code>matmul_coverage</code>）报出 <span class="nw">10 例</span>，<span class="nw">173 秒</span>完成，exit code 3；随机 <code>soak</code> 在 <span class="nw">2,030 轮</span>中有 <span class="nw">1 轮</span>算错（零和数据、BF16，1×80×4609×1024），之后在多张 B300、B200 上都复现，Aritheia 当时把这一例归入 class 3（来源未定）。Aritheia 自带的两个原生探针在所有执行单元上都通过，随后用深度探针逐层排查，判定算术硬件正常，问题出在库里的 kernel。报告给出缺陷编号 NVIDIA <span class="nw">CUB-6580689</span>（BF16/FP16 矩阵乘在特定 K 下漏算末尾几项）和修复版本：硬件类 0，已登记 10，未归因 0。B200 与 H200 的默认安装结论相同，分别用时 <span class="nw">143 秒</span>和 <span class="nw">154 秒</span>。升级到 cuBLAS 13.4.3.11 后，同一张 H200 上同一 profile 的 exit code 变为 0（见下方实测记录），B300 上同一失败用例也算对了。</span></dd>
+        </dl>
+      </article>
+
+      <!-- 3 Source not determined -->
+      <article class="klass c-det">
+        <header>
+          <span class="mark"></span>
+          <h3><span class="en">3 · Source not determined</span><span class="zh">3 · 来源未定</span></h3>
+          <p class="act"><span class="en">Next: re-check on another device of the same model.</span><span class="zh">下一步：换一台同型号设备复查。</span></p>
+        </header>
+        <dl>
+          <dt><span class="en">Evidence</span><span class="zh">判定依据</span></dt>
+          <dd><span class="en">A wrong result whose source the evidence does not yet determine. Most often: wrong only on the accelerator, bitwise identical on every repeat, no registered entry, and no hardware evidence in the run. Chip-level instruction probes (private beta) identify the source of such cases. Also counted here: wrong only on the CPU side, the same wrong values on both devices, or evidence incomplete (with the reason).</span><span class="zh">现有证据不足以判定根源的错误结果。最常见的情况是：只在加速器上出错、每次重跑逐位相同、没有匹配的已登记条目，且同次运行里没有硬件异常证据。这类结果可由芯片指令级深度探针（内测）确定错误来源。仅在 CPU 一侧出错、两侧错成同一个值，或证据不完整（附原因）的情况也归入这个 class。</span></dd>
+          <dt><span class="en">Example</span><span class="zh">实例</span></dt>
+          <dd>
+            <p><span class="en">Google TPU through PyTorch's TPU backend (TorchTPU 0.2.0), default operator checks: 4 result errors, all complex tan and tanh of large arguments (tanh returned 0 where the answer is 1). Each failed 3 of <span class="nw">3 repeats</span> bitwise the same; the CPU was right in 2 of 2; no hardware evidence. Hardware type 0, registered 0, unexplained 4. That build had no registered entry for it, so it was filed in class 3 rather than as hardware.</span><span class="zh">Google TPU（经 PyTorch 的 TorchTPU 0.2.0 后端），默认算子检查：<span class="nw">4 个</span>结果错误，全部是大参数下的复数 tan 和 tanh（例如 tanh 在正确值为 <span class="nw">1 处</span>返回 0）。每项都是 <span class="nw">3 次</span>重跑逐位相同地错，CPU <span class="nw">2 次</span>全对，无硬件证据：硬件类 0，已登记 0，未归因 4。当时的版本还没有登记这条缺陷，所以报为 class 3，没有归为硬件。</span></p>
+            <p><span class="en">A follow-up check on Google TPU on 2026-11-28 (jax 0.11.2, libtpu 0.0.50) confirmed the details: PyTorch's TPU backend and JAX return identical values at every point, matching the defect published in arXiv:2611.00624 (which names no fixed version). Complex tanh returns 0 for real parts of about 43.67 to 44.36 (right answer: about 1); complex tan returns 0 at imaginary parts 44.4 and 45 and NaN from 46 on (right answer: about i; the paper mentions only NaN). Between 40 and the thresholds results already lose precision, which the paper does not describe: in complex64, tanh(40) returns 0.9999964 and tan(44i) returns 0.9999895i; in complex128, tan is off by up to 1.3×10<sup>−4</sup>.</span><span class="zh">2026-11-28 在 Google TPU 上进一步核对（jax 0.11.2、libtpu 0.0.50）确认了细节：PyTorch 的 TPU 后端与 JAX 在每个测试点返回的值完全一致，与 arXiv:2611.00624 公开的编译器缺陷吻合（论文未给出修复版本），目前仍可复现。复数 tanh 在实部约 43.67–44.36 时返回 0（正确值约为 1）；复数 tan 在虚部 44.4、45 时返回 0，46 起返回 NaN（正确值约为 i；论文对 tan 仅提及 NaN）。参数在 40 到阈值之间时结果已有精度损失，论文未提及：complex64 下 tanh(40) 返回 0.9999964、tan(44i) 返回 0.9999895i；complex128 下 tan 最大偏差 1.3×10<sup>−4</sup>。</span></p>
+          </dd>
+          <dt><span class="en">Workaround</span><span class="zh">后续建议</span></dt>
+          <dd><span class="en">Use <code>aritheia consistency</code> to compare devices of the same model, and test another software version. If the failure follows the software, report it to the vendor with the saved replay folder. For this TPU case, run complex tan and tanh of large arguments on the CPU, which is exact.</span><span class="zh">可用 <code>aritheia consistency</code> 对比同型号设备，并尝试更换软件版本；若错误随软件版本转移，可附带回放目录报给厂商。针对上述 TPU 问题，将大参数的复数 tan 和 tanh 放到 CPU 上计算即可得到正确结果。</span></dd>
+        </dl>
+      </article>
+
+      <!-- 4 Precision -->
+      <article class="klass c-set">
+        <header>
+          <span class="mark"></span>
+          <h3><span class="en">4 · Not wrong, but less precise than you think</span><span class="zh">4 · 没算错，但实际精度与声明不同</span></h3>
+          <p class="act"><span class="en">Next: change the precision setting.</span><span class="zh">下一步：修改精度设置。</span></p>
+        </header>
+        <dl>
+          <dt><span class="en">Evidence</span><span class="zh">判定依据</span></dt>
+          <dd><span class="en">Before its matrix and convolution checks, <code>ops</code> measures how many significant bits each path's multiplies actually keep. Two outcomes land here. <b>Precision-setting difference</b>: lower precision than requested that a framework setting explains; the report names the setting, and it is not an anomaly. <b>Precision below the declared type</b>: fewer bits than declared with no setting that explains it; it needs attention (exit 1).</span><span class="zh"><code>ops</code> 在运行矩阵乘和卷积检查之前，会先实测每条路径的乘法实际保留几位有效位。两种情况归入这个 class：<b class="nw">精度设置差异</b>：实际精度低于请求类型，但能由某个框架设置解释，报告会指出该设置，不算异常（不影响 exit code）；<b class="nw">精度低于声明</b>：有效位数少于声明类型，且没有任何设置能解释，按“需要关注”处理（exit code 1）。</span></dd>
+          <dt><span class="en">Example</span><span class="zh">实例</span></dt>
+          <dd><span class="en">Same Google TPU (PyTorch TPU backend). FP32 matrix products multiply BF16 operands (8 significant bits) on large shapes because that backend's default float32 matmul precision is <code>'medium'</code>; the report states that <code class="wrapok">torch.<wbr>set_float32_matmul_precision('highest')</code> restores full FP32 multiplies. That PyTorch backend exposes no separate switch for FP16 (whereas in JAX <code>precision='highest'</code> restores full 16-bit and 32-bit multiplies alike).</span><span class="zh">同一台 Google TPU（PyTorch 的 TPU 后端）。FP32 矩阵乘在大形状上按 BF16 操作数（有效位数 <span class="nw">8 位</span>）相乘，原因是该后端默认的 float32 矩阵乘精度为 <code>'medium'</code>；报告写明调用 <code class="wrapok">torch.<wbr>set_float32_matmul_precision('highest')</code> 即可恢复完整的 FP32 乘法。该 PyTorch 后端未单独暴露 FP16 开关（而在 JAX 中设为 <code>'highest'</code> 可同时恢复 <span class="nw">16 位</span>与 <span class="nw">32 位</span>的完整乘法精度）。</span></dd>
+        </dl>
+      </article>
+    </div>
+
+    <p class="nj"><span class="mark c-nj"></span><span class="en"><b>Not judged</b> is not a class. When a check's assumptions do not hold on a platform, it gives no verdict and states why; the run's exit code comes from the other results. For example, on the same Google TPU, FP32 division and square root are not correctly rounded — outside the arithmetic model the error bounds assume — so the rounding suite is marked not judged. Exact checks are unaffected.</span><span class="zh"><b>不判定（Not judged）</b>不算单独的 class。当某项检查依赖的算术前提在目标平台上不成立时，工具不下结论并写明原因，整次运行的 exit code 由其余检查决定。例如在同一台 Google TPU 上，FP32 除法与平方根并非正确舍入（correctly rounded），超出了误差界模型的前提假设，因此舍入套件标为“不判定”；零容差的精确检查不受影响。</span></p>
+
+    <h3 class="map-h"><span class="en">How the four classes map to the product's output</span><span class="zh">四个 class 与产品输出字段的对应</span></h3>
+    <div class="tablebox">
+      <table class="map">
+        <thead><tr>
+          <th><span class="en">Class</span><span class="zh">Class</span></th>
+          <th><span class="en">In the output</span><span class="zh">输出里的名称</span></th>
+          <th><span class="en">Exit code</span><span class="zh">exit code</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td class="cc"><span class="mark c-hw"></span><span class="en">1 · The hardware computed wrong</span><span class="zh">1 · 硬件算错</span></td>
+            <td><span class="en">First line: <code>Hardware-type anomalies</code> and <code class="wrapok">Consistent with this device's confirmed hardware anomaly</code> (report.json <code>device_level.hardware_type</code>, <code class="wrapok">consistent_with_confirmed_hardware</code>)</span><span class="zh">首行计数：<code>Hardware-type anomalies</code> 与 <code class="wrapok">Consistent with this device's confirmed hardware anomaly</code>（report.json 字段 <code>device_level.hardware_type</code>、<code class="wrapok">consistent_with_confirmed_hardware</code>）</span></td>
+            <td class="n">1</td>
+          </tr>
+          <tr>
+            <td class="cc"><span class="mark c-known"></span><span class="en">2 · Software-stack defect</span><span class="zh">2 · 软件栈缺陷</span></td>
+            <td><span class="en">First line: <code class="wrapok">Known software-stack issues</code> (<code>known_software_stack_issue</code>)</span><span class="zh">首行计数：<code class="wrapok">Known software-stack issues</code>（<code>known_software_stack_issue</code>）</span></td>
+            <td class="n"><span class="en">3 if nothing else is wrong</span><span class="zh">无其它异常时为 3</span></td>
+          </tr>
+          <tr>
+            <td class="cc"><span class="mark c-det"></span><span class="en">3 · Source not determined</span><span class="zh">3 · 来源未定</span></td>
+            <td><span class="en">First line: <code class="wrapok">Unexplained or not attributed result errors</code> (<code class="wrapok">unexplained_or_not_attributed</code>)</span><span class="zh">首行计数：<code class="wrapok">Unexplained or not attributed result errors</code>（<code class="wrapok">unexplained_or_not_attributed</code>）</span></td>
+            <td class="n">1</td>
+          </tr>
+          <tr>
+            <td class="cc"><span class="mark c-set"></span><span class="en">4 · Less precise than you think</span><span class="zh">4 · 实际精度与声明不同</span></td>
+            <td><span class="en">Platform measurement rows: <code class="wrapok">precision-setting difference</code>; <code>PRECISION BELOW DECLARED</code> (also on the first line)</span><span class="zh">平台精度测量行：<code class="wrapok">precision-setting difference</code>；<code>PRECISION BELOW DECLARED</code>（亦见于首行结论）</span></td>
+            <td class="n"><span class="en">setting difference: no effect<br>below declared: 1</span><span class="zh">设置差异：不影响<br>低于声明：1</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note"><span class="en">Exit codes as defined in the product: 0 no anomaly observed, 1 anomaly or needs attention, 2 incomplete, 3 only registered software-stack issues. A run with a registered issue plus anything in class 1 or 3, or a measurement that needs attention, exits 1. A precision-below-declared row that matches a registered entry counts as a registered issue instead.</span><span class="zh">产品中的 exit code 定义：0 未观察到异常，1 存在异常或需关注项，2 检查未完成，3 仅有已登记的软件栈问题。若已登记问题与 class 1、class 3 错误或需关注项同时出现，exit code 取 1。若“精度低于声明”恰好匹配已登记条目，则按已登记的软件栈问题计。</span></p>
+  </div>
+</section>
+
+<!-- ============ 02 Measured ============ -->
+<section class="band alt" id="measured">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">02</span>
+      <h2><span class="en">Measured runs, by platform</span><span class="zh">实测记录，按平台</span></h2>
+      <p>
+        <span class="en">All measured runs by the project team to date. "—" means the time was not recorded. See also the <a href="index.html#found">summary table on the home page</a>.</span>
+        <span class="zh">项目团队目前的全部实测记录。“—”表示当时未记录用时；另见<a href="index.html#found">首页发现汇总表</a>。</span>
+      </p>
+    </div>
+
+    <h3 class="plat-h">NVIDIA RTX series · <span class="en">compute capability 12.0</span><span class="zh">compute capability 12.0</span><span class="sub"><span class="en">Compiled build · PyTorch 2.15.0+cu132 · driver 620.70.06 · 2026-11-28 · zero network connections</span><span class="zh">compiled build · PyTorch 2.15.0+cu132 · 驱动 620.70.06 · 2026-11-28 · 全程无联网</span></span></h3>
+    <div class="tablebox">
+      <table class="meas">
+        <thead><tr>
+          <th><span class="en">Run</span><span class="zh">运行</span></th>
+          <th><span class="en">Class counts</span><span class="zh">class 计数</span></th>
+          <th><span class="en">Exit · time</span><span class="zh">exit code · 用时</span></th>
+          <th><span class="en">Detail</span><span class="zh">明细</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td class="k">run --profile quick</td>
+            <td class="nw"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">144 s</span></td>
+            <td><span class="en">both native probes pass on 188/188 logical SMs; soak <span class="nw">2,704 rounds</span> across every precision path, <span class="nw">0 failed</span></span><span class="zh">两个原生探针在 188/188 个逻辑 SM 上全部通过；soak <span class="nw">2,704 轮</span>覆盖全部精度路径，<span class="nw">0 失败</span></span></td>
+          </tr>
+          <tr>
+            <td class="k">run --profile standard</td>
+            <td class="nw"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">450 s</span></td>
+            <td><span class="en">check <span class="nw">77 s</span> (<span class="nw">8 seeds</span>); soak <span class="nw">315 s</span>, <span class="nw">18,764 rounds</span> including FP8 and FP4, <span class="nw">0 failed</span>; default ops suite <span class="nw">57 s</span></span><span class="zh">check <span class="nw">77 秒</span>（<span class="nw">8 个 seed</span>）；soak <span class="nw">315 秒</span>，<span class="nw">18,764 轮</span>（含 FP8 与 FP4），<span class="nw">0 失败</span>；默认 ops 套件 <span class="nw">57 秒</span></span></td>
+          </tr>
+          <tr>
+            <td class="k">ops --ops matmul</td>
+            <td class="nw"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">55 s</span></td>
+            <td><span class="en">548 pass; 120 skipped for the time budget</span><span class="zh"><span class="nw">548 项</span>通过；<span class="nw">120 项</span>因时间预算跳过</span></td>
+          </tr>
+          <tr>
+            <td class="k"><span class="nw">ops --ops matmul_coverage</span> <span class="nw">--level standard</span></td>
+            <td class="nw"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">43 s</span></td>
+            <td><span class="en">2,156 pass</span><span class="zh"><span class="nw">2,156 项</span>通过</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="plat-h">NVIDIA B300 · B200 · H200 · <span class="en">right after pip3 install torch</span><span class="zh">刚执行完 pip3 install torch 的默认环境</span><span class="sub"><span class="en">Compiled build · PyTorch 2.15.0+cu132 with bundled cuBLAS 13.4.1.3 · 2026-11-28</span><span class="zh">compiled build · PyTorch 2.15.0+cu132（自带 cuBLAS 13.4.1.3）· 2026-11-28</span></span></h3>
+    <div class="tablebox">
+      <table class="meas">
+        <thead><tr>
+          <th>GPU</th>
+          <th><span class="en">Run</span><span class="zh">运行</span></th>
+          <th><span class="en">Class counts</span><span class="zh">class 计数</span></th>
+          <th><span class="en">Exit · time</span><span class="zh">exit code · 用时</span></th>
+          <th><span class="en">Detail</span><span class="zh">明细</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td>B300</td>
+            <td class="k">soak --duration 5m</td>
+            <td class="cc"><span class="mark c-det"></span><span class="en">hardware 0 · registered 0 · unexplained 1</span><span class="zh">硬件类 0 · 已登记 0 · 未归因 1</span></td>
+            <td class="n">1 · <span class="nw">307 s</span></td>
+            <td><span class="en"><span class="nw">1 wrong round</span> in <span class="nw">2,030</span> (zero-sum data, BF16, 1×80×4609×1024), the same on every repeat; the defect was not registered yet, so it went to class 3 (2026-11-27)</span><span class="zh"><span class="nw">2,030 轮</span>中 <span class="nw">1 轮</span>算错（零和数据、BF16，1×80×4609×1024），每次重复都错得一样；当时这条缺陷尚未登记，归入 class 3（2026-11-27）</span></td>
+          </tr>
+          <tr>
+            <td>B300</td>
+            <td class="k">run --profile quick</td>
+            <td class="cc"><span class="mark c-known"></span><span class="en">hardware 0 · registered 10 · unexplained 0</span><span class="zh">硬件类 0 · 已登记 10 · 未归因 0</span></td>
+            <td class="n">3 · <span class="nw">173 s</span></td>
+            <td><span class="en">check <span class="nw">77 s</span> passes; coverage <span class="nw">24 s</span> reports <span class="nw">10 cases</span> of <span class="nw">CUB-6580689</span></span><span class="zh">check <span class="nw">77 秒</span>通过；coverage <span class="nw">24 秒</span>报出 <span class="nw">10 例</span> <span class="nw">CUB-6580689</span></span></td>
+          </tr>
+          <tr>
+            <td>B200</td>
+            <td class="k">run --profile quick</td>
+            <td class="cc"><span class="mark c-known"></span><span class="en">hardware 0 · registered 8 · unexplained 0</span><span class="zh">硬件类 0 · 已登记 8 · 未归因 0</span></td>
+            <td class="n">3 · <span class="nw">143 s</span></td>
+            <td><span class="en">check <span class="nw">48 s</span> passes; coverage <span class="nw">23 s</span> reports <span class="nw">8 cases</span> of <span class="nw">CUB-6580689</span></span><span class="zh">check <span class="nw">48 秒</span>通过；coverage <span class="nw">23 秒</span>报出 <span class="nw">8 例</span> <span class="nw">CUB-6580689</span></span></td>
+          </tr>
+          <tr>
+            <td>H200</td>
+            <td class="k">run --profile quick</td>
+            <td class="cc"><span class="mark c-known"></span><span class="en">hardware 0 · registered 18 · unexplained 0</span><span class="zh">硬件类 0 · 已登记 18 · 未归因 0</span></td>
+            <td class="n">3 · <span class="nw">154 s</span></td>
+            <td><span class="en">check <span class="nw">66 s</span> passes; coverage <span class="nw">16 s</span> reports <span class="nw">18 cases</span> of <span class="nw">CUB-6580689</span></span><span class="zh">check <span class="nw">66 秒</span>通过；coverage <span class="nw">16 秒</span>报出 <span class="nw">18 例</span> <span class="nw">CUB-6580689</span></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="plat-h">NVIDIA · <span class="en">project test server</span><span class="zh">项目测试服务器</span><span class="sub">PyTorch 2.13.0+cu130 · cuBLAS 13.1.1.3 · <span class="en">driver</span><span class="zh">驱动</span> 595.91.07</span></h3>
+    <div class="tablebox">
+      <table class="meas">
+        <thead><tr>
+          <th>GPU</th>
+          <th><span class="en">Run</span><span class="zh">运行</span></th>
+          <th><span class="en">Class counts</span><span class="zh">class 计数</span></th>
+          <th><span class="en">Exit · time</span><span class="zh">exit code · 用时</span></th>
+          <th><span class="en">Detail</span><span class="zh">明细</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="en">Known-faulty RTX series GPU</span><span class="zh">已知有故障的 RTX series GPU</span></td>
+            <td class="k">run --profile quick</td>
+            <td class="cc"><span class="mark c-hw"></span><span class="en">hardware 192 · registered 0 · unexplained 0</span><span class="zh">硬件类 192 · 已登记 0 · 未归因 0</span></td>
+            <td class="n">1 · —</td>
+            <td><span class="en">soak <span class="nw">801 rounds</span>, <span class="nw">190 failed</span>; check 57 exact probes mismatched, native probe anomaly</span><span class="zh">soak <span class="nw">801 轮</span>，<span class="nw">190 轮</span>失败；check <span class="nw">57 个</span>精确探针不符，原生探针异常</span></td>
+          </tr>
+          <tr>
+            <td><span class="en">same GPU</span><span class="zh">同一块 GPU</span></td>
+            <td class="k">ops --ops matmul</td>
+            <td class="cc"><span class="mark c-hw"></span><span class="en">all hardware type</span><span class="zh">全部硬件类</span></td>
+            <td class="n">1 · —</td>
+            <td><span class="en">191 result errors</span><span class="zh"><span class="nw">191 个</span>结果错误</span></td>
+          </tr>
+          <tr>
+            <td><span class="en">Healthy GPU, same server</span><span class="zh">同一台服务器上的正常 GPU</span></td>
+            <td class="k">run --profile quick</td>
+            <td class="cc"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">165 s</span></td>
+            <td><span class="en">soak <span class="nw">1,047 rounds</span>, <span class="nw">0 failed</span></span><span class="zh">soak <span class="nw">1,047 轮</span>，<span class="nw">0 失败</span></span></td>
+          </tr>
+          <tr>
+            <td><span class="en">same GPU</span><span class="zh">同一块 GPU</span></td>
+            <td class="k">ops --ops matmul</td>
+            <td class="cc"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · —</td>
+            <td><span class="en">548 pass</span><span class="zh"><span class="nw">548 项</span>通过</span></td>
+          </tr>
+          <tr>
+            <td>Tesla T10</td>
+            <td class="k">run --profile quick</td>
+            <td class="cc"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">156 s</span></td>
+            <td><span class="en">soak <span class="nw">1,049 rounds</span>, <span class="nw">0 failed</span></span><span class="zh">soak <span class="nw">1,049 轮</span>，<span class="nw">0 失败</span></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="plat-h">NVIDIA H200 · <span class="en">same GPU, same container, only cuBLAS changed</span><span class="zh">同一块 GPU、同一个容器，只换 cuBLAS</span><span class="sub"><span class="en">Compiled build · PyTorch 2.15.0+cu132 · compute capability 9.0</span><span class="zh">compiled build · PyTorch 2.15.0+cu132 · compute capability 9.0</span></span></h3>
+    <div class="tablebox">
+      <table class="meas">
+        <thead><tr>
+          <th>cuBLAS</th>
+          <th><span class="en">Run</span><span class="zh">运行</span></th>
+          <th><span class="en">Class counts</span><span class="zh">class 计数</span></th>
+          <th><span class="en">Exit · time</span><span class="zh">exit code · 用时</span></th>
+          <th><span class="en">Detail</span><span class="zh">明细</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td>13.4.1.3</td>
+            <td class="k">run --profile quick</td>
+            <td class="cc"><span class="mark c-known"></span><span class="en">hardware 0 · registered 18 · unexplained 0</span><span class="zh">硬件类 0 · 已登记 18 · 未归因 0</span></td>
+            <td class="n">3 · <span class="nw">150 s</span></td>
+            <td><span class="en">check <span class="nw">65 s</span> passes; coverage <span class="nw">15 s</span> reports <span class="nw">18 cases</span> of <span class="nw">CUB-6580689</span></span><span class="zh">check <span class="nw">65 秒</span>通过；coverage <span class="nw">15 秒</span>报出 <span class="nw">18 例</span> <span class="nw">CUB-6580689</span></span></td>
+          </tr>
+          <tr>
+            <td>13.4.1.3</td>
+            <td class="k"><span class="nw">ops --ops matmul_coverage</span> <span class="nw">--level standard</span></td>
+            <td class="cc"><span class="mark c-known"></span><span class="en">hardware 0 · registered 28 · unexplained 0</span><span class="zh">硬件类 0 · 已登记 28 · 未归因 0</span></td>
+            <td class="n">3 · <span class="nw">50 s</span></td>
+            <td><span class="en">2,128 pass</span><span class="zh"><span class="nw">2,128 项</span>通过</span></td>
+          </tr>
+          <tr>
+            <td>13.4.1.3</td>
+            <td class="k">ops --ops matmul</td>
+            <td class="cc"><span class="mark c-known"></span><span class="en">hardware 0 · registered 12 · unexplained 0</span><span class="zh">硬件类 0 · 已登记 12 · 未归因 0</span></td>
+            <td class="n">3 · <span class="nw">61 s</span></td>
+            <td><span class="en">536 pass</span><span class="zh"><span class="nw">536 项</span>通过</span></td>
+          </tr>
+          <tr>
+            <td>13.4.3.11</td>
+            <td class="k">run --profile quick</td>
+            <td class="cc"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">143 s</span></td>
+            <td><span class="en">no registered-issue hint</span><span class="zh">没有已登记问题的提示</span></td>
+          </tr>
+          <tr>
+            <td>13.4.3.11</td>
+            <td class="k"><span class="nw">ops --ops matmul_coverage</span> <span class="nw">--level standard</span></td>
+            <td class="cc"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">39 s</span></td>
+            <td><span class="en">2,156 pass (2,128 + 28)</span><span class="zh"><span class="nw">2,156 项</span>通过（2,128 + 28）</span></td>
+          </tr>
+          <tr>
+            <td>13.4.3.11</td>
+            <td class="k">ops --ops matmul</td>
+            <td class="cc"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · <span class="nw">52 s</span></td>
+            <td><span class="en">548 pass (536 + 12)</span><span class="zh"><span class="nw">548 项</span>通过（536 + 12）</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="plat-h">Google TPU · <span class="en">software-stack report</span><span class="zh">软件栈报告</span><span class="sub"><span class="en">Compiled build · PyTorch TPU backend (TorchTPU 0.2.0); JAX for the last row</span><span class="zh">compiled build · PyTorch 的 TPU 后端（TorchTPU 0.2.0）；最后一行为 JAX</span></span></h3>
+    <div class="tablebox">
+      <table class="meas">
+        <thead><tr>
+          <th><span class="en">Run</span><span class="zh">运行</span></th>
+          <th><span class="en">Class counts</span><span class="zh">class 计数</span></th>
+          <th><span class="en">Exit · time</span><span class="zh">exit code · 用时</span></th>
+          <th><span class="en">Detail</span><span class="zh">明细</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td class="k">soak, <span class="nw">3 min</span></td>
+            <td class="cc"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">1 · <span class="nw">3 min</span></td>
+            <td><span class="en"><span class="nw">748 rounds</span>, <span class="nw">0 failed</span>. Exit 1 comes from two measurements that need attention: FP16 precision below declared, and the FP64 precision measurement differing between repeats.</span><span class="zh"><span class="nw">748 轮</span>，<span class="nw">0 失败</span>。exit code 1 来自两项需要关注的测量：FP16 精度低于声明，以及 FP64 精度测量在重复之间不一致。</span></td>
+          </tr>
+          <tr>
+            <td class="k">ops (level standard)</td>
+            <td class="cc"><span class="mark c-det"></span><span class="en">hardware 0 · registered 0 · unexplained 4</span><span class="zh">硬件类 0 · 已登记 0 · 未归因 4</span></td>
+            <td class="n"><span class="en">1 · about <span class="nw">19 min</span></span><span class="zh">1 · 约 <span class="nw">19 分钟</span></span></td>
+            <td><span class="en">10,370 pass; 4 result errors, all complex tan/tanh. FP32 products: precision-setting difference.</span><span class="zh"><span class="nw">10,370 项</span>通过；<span class="nw">4 个</span>结果错误，全部是复数 tan/tanh。FP32 矩阵乘：精度设置差异。</span></td>
+          </tr>
+          <tr>
+            <td class="k">ops --suite rounding</td>
+            <td class="cc"><span class="mark c-nj"></span><span class="en">not judged</span><span class="zh">不判定</span></td>
+            <td class="n"><span class="en">1 · about <span class="nw">41 s</span></span><span class="zh">1 · 约 <span class="nw">41 秒</span></span></td>
+            <td><span class="en">FP32 division and square root outside the model; 0 result errors</span><span class="zh">FP32 除法和平方根超出误差界模型；<span class="nw">0 个</span>结果错误</span></td>
+          </tr>
+          <tr>
+            <td class="k">soak --backend jax</td>
+            <td class="cc"><span class="mark m-ok"></span><span class="en">no failures</span><span class="zh">无失败</span></td>
+            <td class="n">0 · —</td>
+            <td><span class="en"><span class="nw">278 rounds</span>, <span class="nw">0 failed</span></span><span class="zh"><span class="nw">278 轮</span>，<span class="nw">0 失败</span></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note"><span class="en">TPU times for ops and rounding are worked out from timestamps in the run's progress file. Follow-up diagnostics showed that TPU <code>float64</code> is a <code>float32</code> pair whose matrix-multiply lowering keeps 48 to <span class="nw">53 bits</span> depending on the operand exponent (explaining why scaling shifts the bit-width reading) and drops whole small terms in wide-range sums; see the <a href="index.html#found">summary table on the home page</a>.</span><span class="zh">TPU 上 ops 和舍入套件的用时由运行进度文件的时间戳推算得出。后续诊断查明，TPU 上的 <code>float64</code> 实为一对 <code>float32</code>，矩阵乘 lowering 保留的有效位数随操作数指数在 48 至 <span class="nw">53 位</span>之间变化（这解释了缩放输入后位宽读数为何改变），且在跨量级求和中会整项丢弃小项；详见<a href="index.html#found">首页发现汇总表</a>。</span></p>
+  </div>
+</section>
+
+<!-- ============ 03 What it checks ============ -->
+<section class="band" id="checks">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">03</span>
+      <h2><span class="en">What Aritheia checks today</span><span class="zh">Aritheia 现在能检查什么</span></h2>
+      <p>
+        <span class="en">Exact checks use inputs whose correct answer is unique and is computed on the host with exact integer or rational arithmetic: the device result either equals it bit for bit, or the failure goes into the <a href="#classes">four classes</a>. Rounded operations and linear algebra are judged against error bounds derived from the arithmetic. No check uses an empirical tolerance.</span>
+        <span class="zh">精确检查的输入都经过专门构造，正确答案唯一，由主机通过精确的整数或有理数运算算出：设备输出要么逐位相等，要么记为失败并归入<a href="#classes">四个 class</a> 之一。涉及舍入的运算和线性代数，对照由算术推导出的误差界判定。所有检查都不设经验容差。</span>
+      </p>
+    </div>
+
+    <div class="tablebox">
+      <table>
+        <thead><tr>
+          <th><span class="en">Area</span><span class="zh">范围</span></th>
+          <th><span class="en">What is covered</span><span class="zh">覆盖内容</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><b><span class="en">Matrix products, default check</span><span class="zh">矩阵乘，默认检查</span></b></td>
+            <td>
+              <span class="en"><code>check</code>: 68 exact matrix probes × <span class="nw">8 seeds</span> on five precision paths: BF16, FP16, FP32 with TF32 off, FP32 with TF32 on, FP64. Compared with bundled exact references at zero tolerance.</span>
+              <span class="zh"><code>check</code>：<span class="nw">68 个</span>精确矩阵探针 × <span class="nw">8 个 seed</span>，覆盖五条精度路径：BF16、FP16、FP32（关闭 TF32）、FP32（开启 TF32）、FP64。与随包精确参考值零容差比对。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Random long run</span><span class="zh">随机长跑</span></b></td>
+            <td>
+              <span class="en"><code>soak</code>: freshly generated random exact probes for as long as you set. Every round draws a new shape, memory layout and operands from a recorded seed, including boundary shapes and three kinds of data, with exact answers computed on the host. By default it runs BF16, FP16, FP32, TF32 and FP64; INT8, FP8 and FP4 are added with <code>--precisions</code>, and every profile of <code>aritheia run</code> includes them all. A path the device lacks is reported as not supported. Every mismatch replays offline.</span>
+              <span class="zh"><code>soak</code>：在设定时长内持续生成随机精确探针。每轮按记录的 seed 生成新的形状、内存布局和操作数，含边界形状和三类数据，由主机算出精确答案。默认覆盖 BF16、FP16、FP32、TF32、FP64；INT8、FP8、FP4 用 <code>--precisions</code> 加入，<code>aritheia run</code> 的各个 profile 全部包含。设备不支持的路径标为“不支持”。每个不符的结果都能离线回放。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Low-precision matrix products</span><span class="zh">低精度矩阵乘</span></b></td>
+            <td>
+              <span class="en">INT8, FP8 (E4M3) and block-scaled FP4 (E2M1) in <code>soak</code> and <code>ops</code>. FP8 needs compute capability 8.9 or newer, FP4 10.0 or newer. A path the hardware cannot run is reported as not supported, not as a failure. FP8 runs in both accumulation modes. m comes from the boundary table, k and n are multiples of 16 near powers of two; on CUDA also the smallest shape each path allows, (m, n, k) combinations that rotate one small, one middle and one large dimension, and the 2<sup>11</sup> × 2<sup>11</sup> × 2<sup>11</sup> cube.</span>
+              <span class="zh">INT8、FP8（E4M3）和分块缩放 FP4（E2M1），在 <code>soak</code> 和 <code>ops</code> 中检查。FP8 要求 compute capability 8.9 及以上，FP4 要求 10.0 及以上。硬件不支持的路径标为“不支持”，不算失败。FP8 含两种累加模式。m 取边界表，k、n 取 2 的幂附近的 16 的倍数；CUDA 上另跑每条路径允许的最小形状、大中小三种尺度轮换的 (m, n, k) 组合，以及 2<sup>11</sup> × 2<sup>11</sup> × 2<sup>11</sup>。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Contraction coverage</span><span class="zh">K 维覆盖</span></b></td>
+            <td>
+              <div class="en">
+                <p class="cellp"><code>matmul_coverage</code> checks that every contraction index takes part in the sum.</p>
+                <ul class="plain">
+                  <li>Output shapes: m and n each 1, 16 or 256, from 1 to <span class="nw">65,536 outputs</span>, <span class="nw">1 × N</span> and <span class="nw">N × 1</span> included.</li>
+                  <li>K: <span class="nw">K = 128q + r</span>, with q = <span class="nw">2<sup>i</sup> − 1</span>, 2<sup>i</sup> or <span class="nw">2<sup>i</sup> + 1</span> (<span class="nw">i = 1 to 7</span>) and r = 0, 1, 2, 3, 63, 64, 65 or 127, so K runs from 128 to 16,639.</li>
+                  <li>Memory layouts: A and B each contiguous or transposed, four combinations.</li>
+                  <li>Partitions: contiguous blocks and stride.</li>
+                  <li>Precision paths: BF16, FP16, FP32, TF32 and FP64, every one the device supports.</li>
+                </ul>
+                <p class="cellp">The <span class="nw">11,520 points</span> come in round-robin order over K range, shape and layout, so any time budget samples every K range, shape and layout about equally; <span class="nw">48 rounds</span> cover the whole grid. In 60 seconds on Apple silicon CPU, quick ran <span class="nw">6,149 cases</span> and reached every K value, shape, layout and partition. Every profile runs it: <span class="nw">60 s</span> in quick, <span class="nw">180 s</span> in the default <code>ops</code> suite of standard and full, <span class="nw">900 s</span> with <code>ops --level full</code>.</p>
+              </div>
+              <div class="zh">
+                <p class="cellp"><code>matmul_coverage</code> 检查 K 维的每一项都参与了求和。</p>
+                <ul class="plain">
+                  <li>输出形状：m、n 各取 1、16、256，输出从 <span class="nw">1 个</span>到 <span class="nw">65,536 个</span>，含 <span class="nw">1 × N</span> 和 <span class="nw">N × 1</span>。</li>
+                  <li>K 值：<span class="nw">K = 128q + r</span>，q 取 <span class="nw">2<sup>i</sup> − 1</span>、2<sup>i</sup>、<span class="nw">2<sup>i</sup> + 1</span>（<span class="nw">i = 1 到 7</span>），r 取 0、1、2、3、63、64、65、127，K 从 128 到 16,639。</li>
+                  <li>内存布局：A、B 各为连续或转置，共四种组合。</li>
+                  <li>分组方式：按连续分块、按步长。</li>
+                  <li>精度路径：BF16、FP16、FP32、TF32、FP64，设备支持的全部运行。</li>
+                </ul>
+                <p class="cellp">共 <span class="nw">11,520 个</span>测试点，按 K 段、形状、布局轮转排列，时间预算再短，各段 K、各种形状和布局也都能均匀取到；跑满 <span class="nw">48 轮</span>即覆盖整个网格。在 Apple silicon CPU 上，quick 的 <span class="nw">60 秒</span>跑了 <span class="nw">6,149 例</span>，K 值、形状、布局和分组方式全部取到。每个 profile 都会运行：quick 中运行 <span class="nw">60 秒</span>，standard 和 full 的默认 <code>ops</code> 套件中运行 <span class="nw">180 秒</span>，<code>ops --level full</code> 中运行 <span class="nw">900 秒</span>。</p>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">NVIDIA native probes</span><span class="zh">NVIDIA 原生探针</span></b></td>
+            <td>
+              <span class="en">Two precompiled kernels, BF16 tensor-core MMA and FP32 FMA, that record coverage by logical SM. They operate directly on registers and bypass device memory, so an error they find is in the compute unit, where ECC does not look. Their CUDA source is included. If the driver cannot load them, they are marked skipped with the reason.</span>
+              <span class="zh">两个预编译的 kernel：BF16 Tensor Core MMA 和 FP32 FMA，按逻辑 SM 记录覆盖情况。它们直接在寄存器上运算、跳过显存，所以查出的错误发生在计算单元，ECC 无法发现。随包附带 CUDA 源码。驱动无法加载时标为“跳过”并写明原因。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Device memory</span><span class="zh">显存</span></b></td>
+            <td>
+              <span class="en">A <span class="nw">128 MiB</span> device-memory round trip with byte checks.</span>
+              <span class="zh"><span class="nw">128 MiB</span> 显存往返传输，逐字节核对。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Operators with an exact answer</span><span class="zh">有精确答案的算子</span></b></td>
+            <td>
+              <div class="en">
+                <p class="cellp">The default <code>ops</code> suite. Shapes and values of every family come from general rules:</p>
+                <ul class="plain">
+                  <li>Matrix multiply: m, k, n from the boundary table, batch 1 to 9, <code>mm</code> and <code>bmm</code>, both layouts of each operand, every case on FP32, TF32, BF16 and FP16. On CUDA also a large-shape scan: about 2<sup>30</sup> multiply-adds per case, sides at powers of two and their neighbours from 2<sup>7</sup> to 2<sup>13</sup>, batched products (batch 4), the last eight contraction columns always active, <span class="nw">4 repeats</span> per case.</li>
+                  <li>Accumulator width: +L, ±1 and −L in three contraction segments, exact only with an FP32-width accumulator, so a running sum kept at half width shows up.</li>
+                  <li>Convolution: batch, channels, spatial size, kernel, stride, dilation, padding and input dilation from the boundary table; FP32, TF32, BF16 and FP16, pinned algorithm and library default; reductions over every non-empty subset of the four output axes, with and without a bit-preserving round trip.</li>
+                  <li>Window reductions: sum and max over FP32, BF16, FP16, INT8 and INT16.</li>
+                  <li>Reductions and prefix sums.</li>
+                  <li>Indexing: scatter, gather, dynamic slices, one-hot selection, embedding lookup and float-to-index, with int8, uint8, int16 and int32 indices and array lengths at each type's limits.</li>
+                  <li>Sort and top-k along both axes.</li>
+                  <li>Integer arithmetic and conversions: casts, bitcasts, 32- and 64-bit arithmetic, unsigned comparison and narrow-integer unpacking, starting from each type's limit values.</li>
+                  <li>Data movement: transpose and space-to-batch.</li>
+                  <li>Sparse accumulation and segment sums.</li>
+                  <li>Complex tan/tanh, the large part log-spaced from 20 to 2<sup>14</sup>.</li>
+                  <li>Precision settings: 16-bit and FP8 round trips, excess precision, and the operand bits of matrix products and convolutions.</li>
+                  <li>Loops and constant folding (JAX), with trip counts from 0.</li>
+                </ul>
+              </div>
+              <div class="zh">
+                <p class="cellp">即默认的 <code>ops</code> 套件，各类算子的形状和取值都按通用规则生成：</p>
+                <ul class="plain">
+                  <li>矩阵乘：m、k、n 取边界表，batch 1 到 9，<code>mm</code> 与 <code>bmm</code>，两个操作数各两种布局，每例跑 FP32、TF32、BF16、FP16。CUDA 上另有大形状扫描：每例约 2<sup>30</sup> 次乘加，各边取 2<sup>7</sup> 到 2<sup>13</sup> 的 2 的幂及相邻值，含 batch 4 的批量乘，K 维末尾 8 列始终有数据，每例重复 <span class="nw">4 次</span>。</li>
+                  <li>累加器位宽：+L、±1、−L 分在 K 维三段，只有 FP32 宽度的累加器能算对，以半宽保存的累加和会被查出。</li>
+                  <li>卷积：batch、通道、空间尺寸、卷积核、步长、膨胀、填充和输入膨胀取边界表，FP32、TF32、BF16、FP16，固定算法与库默认两种策略；对四个输出轴的每个非空子集做归约，含保位往返。</li>
+                  <li>窗口归约：sum 与 max，FP32、BF16、FP16、INT8、INT16。</li>
+                  <li>归约与前缀和。</li>
+                  <li>索引：scatter、gather、动态切片、one-hot 选择、embedding 查表、浮点转下标，下标类型 int8、uint8、int16、int32，数组长度取各类型的上限附近。</li>
+                  <li>排序与 top-k，沿两个轴。</li>
+                  <li>整数运算与类型转换：类型转换、bitcast、<span class="nw">32 位</span>与 <span class="nw">64 位</span>运算、无符号比较、窄整数解包，先取各类型的上下限值。</li>
+                  <li>数据搬运：转置、space-to-batch。</li>
+                  <li>稀疏累加与分段求和。</li>
+                  <li>复数 tan/tanh，大的分量在 20 到 2<sup>14</sup> 之间按对数取值。</li>
+                  <li>精度设置：<span class="nw">16 位</span>与 FP8 往返、超额精度、矩阵乘与卷积的操作数位数。</li>
+                  <li>循环与常量折叠（JAX），循环次数从 0 开始。</li>
+                </ul>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Rounded operations</span><span class="zh">带舍入的运算</span></b></td>
+            <td>
+              <span class="en"><code>ops --suite rounding</code>: division, square root, exp, log, sin, cos, tanh, erf, sigmoid, GELU, SiLU, softmax, LayerNorm, RMSNorm, attention, rotary embedding, MLP and Transformer-block backward, AdamW, losses, gradient clipping. Three layers, reported apart: exact, within a derived error bound, self-consistent. Sizes at powers of two and their neighbours, data scales 0.1 to 100, and for each function arguments in the tiny, unit and moderate ranges and in float32's saturation, overflow or underflow region.</span>
+              <span class="zh"><code>ops --suite rounding</code>：除法、平方根、exp、log、sin、cos、tanh、erf、sigmoid、GELU、SiLU、softmax、LayerNorm、RMSNorm、注意力、旋转位置编码、MLP 与 Transformer 块反向传播、AdamW、损失函数、梯度裁剪。分三层独立报告：精确、在推导误差界内、自洽。尺寸取 2 的幂及相邻值，数据尺度 0.1 到 100，每个函数的参数覆盖极小、单位量级、中等，以及 float32 的饱和、溢出或下溢区。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Linear algebra and FFT</span><span class="zh">线性代数与 FFT</span></b></td>
+            <td>
+              <span class="en"><code>ops --suite linalg</code>: solve, LU, Cholesky, QR, symmetric and general eigenvalues, SVD, determinant, inverse, least squares, FFT, in FP32 and FP64, in the same three layers. Sizes at powers of two and their neighbours up to 256, condition numbers 10, 10<sup>4</sup>, 10<sup>7</sup> and 10<sup>12</sup>; FFT lengths at powers of two and their neighbours, primes and powers of ten.</span>
+              <span class="zh"><code>ops --suite linalg</code>：线性方程组求解、LU、Cholesky、QR、对称与一般特征值、SVD、行列式、矩阵求逆、最小二乘、FFT，覆盖 FP32 与 FP64，同样分三层检查。尺寸取 2 的幂及相邻值（至 256），条件数取 10、10<sup>4</sup>、10<sup>7</sup>、10<sup>12</sup>；FFT 长度取 2 的幂及相邻值、素数和 10 的幂。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Your own operators</span><span class="zh">自定义算子</span></b></td>
+            <td>
+              <span class="en"><code>ops --plugin my_ops.py</code> runs operators you write through the same shape sweep, verdicts, attribution, shrinking and replay. They run locally, are reported apart, and are never uploaded.</span>
+              <span class="zh"><code>ops --plugin my_ops.py</code> 让自定义算子走完同样的形状扫描、判定、归因、收缩与离线回放。在本机运行，独立报告，从不上传。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Precision actually used</span><span class="zh">实际计算精度测量</span></b></td>
+            <td>
+              <span class="en">Before matrix and convolution checks, <code>ops</code> measures each path: how many significant bits the multiplies keep, the accumulation width, and whether a setting explains a difference.</span>
+              <span class="zh">在矩阵乘和卷积检查之前，<code>ops</code> 先实测每条路径：乘法实际保留的有效位数、累加器位宽，以及差异能否由某个精度设置解释。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Observed throughput</span><span class="zh">实测吞吐</span></b></td>
+            <td>
+              <span class="en">Every profile of <code>aritheia run</code> measures the throughput of each precision path. The matrix size doubles and every size is measured until a memory, size or time limit is reached; the report gives the peak (the rate of the fastest timed call across all sizes), the size that reached it and the spread. All profiles share the same size limit; the time limit per path is <span class="nw">4 s</span> in quick and <span class="nw">20 s</span> in standard and full. On NVIDIA GPUs it covers FP32, TF32, BF16, FP16, FP64 and INT8, plus FP8 and FP4 where the device supports them, and also records the kernel type (such as tensor-core or SIMT) and the power, temperature and throughput per watt during the timed calls. Standalone <code>soak</code> and <code>ops</code> turn it on with <code>--throughput</code>. The results are listed as performance data in the terminal, <code>run.json</code> and <code>run.html</code>; the class and exit code come from numerical results alone. Run alongside other jobs, it records the throughput of the shared GPU. Measured peaks are listed under <a href="#peak">Measured peak throughput</a> below.</span>
+              <span class="zh"><code>aritheia run</code> 的每个 profile 都测量每条精度路径的吞吐：矩阵尺寸逐级加倍，每个尺寸都测，直至达到显存、尺寸或时间上限；报告给出峰值（取所有尺寸中最快的一次计时调用）、达到峰值的尺寸和波动。各 profile 的尺寸上限相同，每条路径的时间上限 quick 为 <span class="nw">4 秒</span>，standard 和 full 为 <span class="nw">20 秒</span>。NVIDIA GPU 上覆盖 FP32、TF32、BF16、FP16、FP64、INT8，以及设备支持的 FP8、FP4，并记录所用 kernel 的类型（例如 Tensor Core 或 SIMT）和计时期间的功耗、温度、每瓦吞吐。单独运行 <code>soak</code> 或 <code>ops</code> 时，用 <code>--throughput</code> 开启。结果作为性能数据单独列在终端输出、<code>run.json</code> 和 <code>run.html</code> 中；class 和 exit code 只由数值结果决定。与其他任务同时运行时，记录的是共用这块 GPU 时的吞吐。实测峰值见下文<a href="#peak">实测峰值吞吐</a>。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Same-model comparison</span><span class="zh">同型号互比</span></b></td>
+            <td>
+              <span class="en"><code>consistency</code>: a fixed, deterministic workload of operations without a unique exact answer: attention, normalisation, softmax, convolution, and a Transformer block forward and backward. Accelerators of the same model and software stack are compared bit for bit to find the one that differs.</span>
+              <span class="zh"><code>consistency</code>：一组固定、确定性的运算，没有唯一精确答案：注意力、归一化、softmax、卷积，以及 Transformer block 的前向与反向。在同型号、同软件栈的加速器之间逐位比对，找出与其余不一致的那一块。</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b><span class="en">Without an NVIDIA GPU</span><span class="zh">没有 NVIDIA GPU 时</span></b></td>
+            <td>
+              <span class="en"><code>stack-check</code>: runs the matrix probes on the CPU, the Apple GPU (PyTorch MPS or MLX) and Google TPU (JAX or PyTorch's TPU backend) as a software-stack check; any other device name PyTorch accepts is passed through. CUDA-only parts such as TF32 and the native probes are marked not applicable, with the reason.</span>
+              <span class="zh"><code>stack-check</code>：在 CPU、Apple GPU（PyTorch MPS 或 MLX）和 Google TPU（JAX 或 PyTorch 的 TPU 后端）上运行矩阵探针，作为软件栈检查；PyTorch 能识别的其他设备名也可以直接传入。TF32、原生探针等只适用于 CUDA 的部分标为“不适用”，并写明原因。</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      <span class="en">Shapes are an input, and every shape and value comes from a general rule: boundary sizes (1, 2, 3, 2<sup>k</sup> ± 1, multiples of common tile sizes ± 1, small primes), powers of two and their neighbours, block multiples plus a set of remainders, the limit values of each integer type, magnitudes log-spaced over a wide range, and seeded random shapes. The sweep takes the axes in turn, each in bisection order, so the per-operator case limit still reaches every axis and both ends of its range; operator families with many loop bounds or index types (convolution followed by a reduction, window reductions, scatter, dynamic slices, top-k and sort, loops, constant folding, 64-bit integers) add a dense scan at <code>--level standard</code> and <code>--level full</code>. A failure is shrunk to a minimal failing shape and summarised as a rule, for example <code class="wrapok"><span class="nw">1 &lt;= m % 512 &lt;= 63</span> and <span class="nw">k &gt;= 256</span> and <span class="nw">n == 1</span></code>. Every failure is saved and replays offline with <code>aritheia replay</code>.</span>
+      <span class="zh">形状本身是测试输入，所有形状和取值都按通用规则生成：边界尺寸（1、2、3、2<sup>k</sup> ± 1、常见分块大小的倍数 ± 1、小素数）、2 的幂及相邻值、分块大小的倍数加一组余数、各整数类型的上下限值、在很宽范围内按对数取值的幅度，以及带 seed 的随机形状。各轴轮流取值，每个轴按二分顺序取，即使每个算子有用例数上限，也能取到每个轴及其范围的两端；循环边界或下标类型多的算子族（卷积后归约、窗口归约、scatter、动态切片、top-k 与排序、循环、常量折叠、<span class="nw">64 位</span>整数）在 <code>--level standard</code> 与 <code>--level full</code> 下另加一组密网格。出错后自动收缩到最小失败形状，并归纳成一条规则，例如 <code class="wrapok"><span class="nw">1 &lt;= m % 512 &lt;= 63</span> and <span class="nw">k &gt;= 256</span> and <span class="nw">n == 1</span></code>。所有失败均落盘保存，可用 <code>aritheia replay</code> 离线回放。</span>
+    </p>
+
+    <h3 class="tput-h" id="peak"><span class="en">Measured peak throughput</span><span class="zh">实测峰值吞吐</span></h3>
+    <p class="tput-lead"><span class="en">Every profile of <code>aritheia run</code> gives this table for the GPU it runs on: each precision path doubles the matrix size from a base size up to 32768 and takes the fastest timed call. Below are the standard-profile readings on H200, B300, <span class="nw">RTX series</span> <span class="nw">(compute capability 12.0)</span> and A100.</span><span class="zh"><code>aritheia run</code> 的每个 profile 都会为所测的 GPU 给出这张表：每条精度路径从基准尺寸起逐级加倍，最大到 32768，取最快的一次计时调用。下表是在 H200、B300、<span class="nw">RTX series</span>（<span class="nw">compute capability 12.0</span>）和 A100 上运行 standard profile 的读数。</span></p>
+    <div class="tputbox">
+      <table class="tput">
+        <thead><tr>
+          <th><span class="en">Precision path</span><span class="zh">精度路径</span><span class="sub">TFLOP/s</span></th>
+          <th class="n">H200 <span class="nw">141 GB</span><span class="sub"><span class="nw">@ 700 W</span></span></th>
+          <th class="n">B300 <span class="nw">288 GB</span><span class="sub"><span class="nw">@ 1,100 W</span></span></th>
+          <th class="n"><span class="nw">RTX series</span> <span class="nw">96 GB</span><span class="sub"><span class="nw">@ 600 W</span></span></th>
+          <th class="n">A100 <span class="nw">80 GB</span><span class="sub"><span class="nw">@ 400 W</span></span></th>
+        </tr></thead>
+        <tbody>
+          <tr><td>FP32</td><td class="n">53.5</td><td class="n">69.5</td><td class="n">78.5</td><td class="n">19.1</td></tr>
+          <tr><td>TF32</td><td class="n">404</td><td class="n">899</td><td class="n">196</td><td class="n">142</td></tr>
+          <tr><td>BF16</td><td class="n">778</td><td class="n">1,780</td><td class="n">439</td><td class="n">288</td></tr>
+          <tr><td>FP16</td><td class="n">749</td><td class="n">1,700</td><td class="n">429</td><td class="n">285</td></tr>
+          <tr><td>FP64</td><td class="n">62.4</td><td class="n">1.1</td><td class="n">1.6</td><td class="n">19.3</td></tr>
+          <tr><td>FP8 E4M3</td><td class="n">1,430</td><td class="n">3,420</td><td class="n">839</td><td class="n na"><span class="en">n/a</span><span class="zh">不支持</span></td></tr>
+          <tr><td>FP8 E4M3<span class="sub"><span class="nw">fast accumulate</span></span></td><td class="n">1,540</td><td class="n">3,430</td><td class="n">836</td><td class="n na"><span class="en">n/a</span><span class="zh">不支持</span></td></tr>
+          <tr><td>FP4 E2M1</td><td class="n na"><span class="en">n/a</span><span class="zh">不支持</span></td><td class="n">8,040</td><td class="n">1,490</td><td class="n na"><span class="en">n/a</span><span class="zh">不支持</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note tput-note"><span class="en">Rates in TFLOP/s for an n×n×n matrix multiplication, counting each multiply and each add as one operation; <span class="nw">PyTorch 2.15.0</span>, <span class="nw">cuBLAS 13.4.1.3</span>. The wattage under each GPU is its power limit. On H200, FP64 runs on <span class="nw">Tensor Cores</span>. FP8 needs <span class="nw">compute capability 8.9</span> or later; <span class="nw">FP4 E2M1</span> needs <span class="nw">compute capability 10.0</span> or later.</span><span class="zh">单位为 TFLOP/s，按 n×n×n 矩阵乘计算，乘法和加法各计一次运算；<span class="nw">PyTorch 2.15.0</span>，<span class="nw">cuBLAS 13.4.1.3</span>。GPU 名称下的瓦数为该 GPU 的功耗上限。H200 的 FP64 走 <span class="nw">Tensor Core</span>。FP8 需要 <span class="nw">compute capability 8.9</span> 及以上；<span class="nw">FP4 E2M1</span> 需要 <span class="nw">compute capability 10.0</span> 及以上。</span></p>
+  </div>
+</section>
+
+<!-- ============ 04 Commands ============ -->
+<section class="band alt" id="commands">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">04</span>
+      <h2><span class="en">Commands and how long they take</span><span class="zh">命令与实测用时</span></h2>
+      <p>
+        <span class="en">Start with <code>aritheia run</code> (defaults to the <code>quick</code> profile). It runs the individual commands in turn and writes one combined report while keeping each step's own report. Times are listed only where measured. Every <code>check</code>, <code>soak</code>, <code>ops</code> and profile run ends with the four counts and an exit code.</span>
+        <span class="zh">建议直接从 <code>aritheia run</code>（默认运行 <code>quick</code> profile）开始：它会依次执行下面的单项检查并生成汇总报告，同时保留每一步各自的报告。表中只列实测过的用时；<code>check</code>、<code>soak</code>、<code>ops</code> 及各 profile 运行均以各 class 的计数和 exit code 收尾。</span>
+      </p>
+    </div>
+    <div class="tablebox">
+      <table>
+        <thead><tr>
+          <th><span class="en">Command</span><span class="zh">命令</span></th>
+          <th><span class="en">What it runs</span><span class="zh">运行内容</span></th>
+          <th><span class="en">Measured time</span><span class="zh">实测用时</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td class="k">run --profile quick</td>
+            <td>
+              <span class="en">Default for <code>aritheia run</code>. Runs <code>check</code> with a <span class="nw">75 s</span> seed budget (all 68 probes on every path, as many seeds as fit; native probes always run), a 1-minute <code>soak</code> across every precision path, then <code>matmul_coverage</code> for <span class="nw">60 s</span>. Budget <span class="nw">225 s</span>.</span>
+              <span class="zh"><code>aritheia run</code> 的默认 profile。依次执行 <span class="nw">75 秒</span> seed 预算的 <code>check</code>（每条路径跑满 <span class="nw">68 个</span>探针，按剩余时间补跑尽量多的 seed；原生探针必跑）、<span class="nw">1 分钟</span>全精度路径 <code>soak</code>，最后执行 <span class="nw">60 秒</span>的 <code>matmul_coverage</code>。总预算 <span class="nw">225 秒</span>。</span>
+            </td>
+            <td class="n"><span class="nw">154 s</span> H200<br><span class="nw">143 s</span> B200<br><span class="nw">173 s</span> B300<br><span class="nw">144 s</span> RTX series <span class="en">(compute capability 12.0)</span><span class="zh">（compute capability 12.0）</span><br><span class="nw">165 s</span> RTX series <span class="en">(compute capability 8.6)</span><span class="zh">（compute capability 8.6）</span><br><span class="nw">156 s</span> Tesla T10</td>
+          </tr>
+          <tr>
+            <td class="k">run --profile standard</td>
+            <td>
+              <span class="en"><code>check</code> with all <span class="nw">8 seeds</span>, a 5-minute <code>soak</code>, and the default <code>ops</code> suite, in which <code>matmul_coverage</code> runs for <span class="nw">180 s</span>.</span>
+              <span class="zh">跑满 <span class="nw">8 个 seed</span> 的 <code>check</code>、<span class="nw">5 分钟</span> <code>soak</code>，以及默认的 <code>ops</code> 套件，其中 <code>matmul_coverage</code> 运行 <span class="nw">180 秒</span>。</span>
+            </td>
+            <td class="n"><span class="nw">751 s</span> H200<br><span class="nw">836 s</span> B300<br><span class="nw">450 s</span> RTX series <span class="en">(compute capability 12.0)</span><span class="zh">（compute capability 12.0）</span><br><span class="nw">658 s</span> RTX series <span class="en">(compute capability 8.6)</span><span class="zh">（compute capability 8.6）</span></td>
+          </tr>
+          <tr>
+            <td class="k">run --profile full</td>
+            <td>
+              <span class="en"><code>standard</code>, plus the rounding and linear-algebra suites, with a 40-minute <code>soak</code> (<code>--soak-duration</code> overrides it).</span>
+              <span class="zh">在 <code>standard</code> 基础上增加舍入套件与线性代数套件，<code>soak</code> 延长至 <span class="nw">40 分钟</span>（可用 <code>--soak-duration</code> 调整）。</span>
+            </td>
+            <td class="n"><span class="en">about <span class="nw">48 min</span> H200<br>about <span class="nw">50 min</span> B300<br>(measured steps + 40-min soak)</span><span class="zh">H200 约 <span class="nw">48 分钟</span><br>B300 约 <span class="nw">50 分钟</span><br>（各步实测用时 + <span class="nw">40 分钟</span> soak）</span></td>
+          </tr>
+          <tr>
+            <td class="k">check</td>
+            <td>
+              <span class="en">Fixed probes: 68 matrix probes on five paths, the <span class="nw">128 MiB</span> memory round trip, and the two native probes.</span>
+              <span class="zh">固定探针：<span class="nw">68 个</span>矩阵探针跑五条精度路径、<span class="nw">128 MiB</span> 显存往返，以及两个原生探针。</span>
+            </td>
+            <td class="n"><span class="en"><span class="nw">180 s</span> H200<br><span class="nw">177 s</span> B300<br><span class="nw">77 s</span> RTX series (compute capability 12.0)<br><span class="nw">289 s</span> RTX series (compute capability 8.6)<br>all <span class="nw">8 seeds</span></span><span class="zh">H200 <span class="nw">180 秒</span><br>B300 <span class="nw">177 秒</span><br>RTX series（compute capability 12.0）<span class="nw">77 秒</span><br>RTX series（compute capability 8.6）<span class="nw">289 秒</span><br>均为 <span class="nw">8 个 seed</span></span></td>
+          </tr>
+          <tr>
+            <td class="k">soak --duration 30m</td>
+            <td>
+              <span class="en">Freshly generated random exact probes for as long as you set: a new shape, layout and operand set every round from a recorded seed, three kinds of data, exact answers computed on the host in int64.</span>
+              <span class="zh">在设定的时长内持续生成随机精确探针：每轮按记录的 seed 生成新形状、内存布局与操作数，覆盖三类数据，由主机用 int64 现场算出精确答案。</span>
+            </td>
+            <td class="n"><span class="en">the duration you set</span><span class="zh">即设定的时长</span></td>
+          </tr>
+          <tr>
+            <td class="k">ops</td>
+            <td>
+              <span class="en">Operator checks over shapes from general rules or seeded random shapes, <code>matmul_coverage</code> included. Supports <code>--suite rounding</code>, <code>--suite linalg</code>, and <code>--plugin</code> across PyTorch, JAX and Apple MLX.</span>
+              <span class="zh">在按通用规则生成的形状或带 seed 的随机形状上做算子检查，包括 <code>matmul_coverage</code>。支持 <code>--suite rounding</code>、<code>--suite linalg</code> 与 <code>--plugin</code>，后端涵盖 PyTorch、JAX 和 Apple MLX。</span>
+            </td>
+            <td class="n"><span class="en">default suite: <span class="nw">266 s</span> H200, <span class="nw">352 s</span> B300,<br><span class="nw">57 s</span> RTX series (compute capability 12.0), <span class="nw">46 s</span> Tesla T10<br>rounding: <span class="nw">34 s</span> H200, <span class="nw">58 s</span> B300<br>linalg: <span class="nw">22 s</span> H200, <span class="nw">34 s</span> B300</span><span class="zh">默认套件：H200 <span class="nw">266 秒</span>，B300 <span class="nw">352 秒</span>，<br>RTX series（compute capability 12.0）<span class="nw">57 秒</span>，Tesla T10 <span class="nw">46 秒</span><br>舍入套件：H200 <span class="nw">34 秒</span>，B300 <span class="nw">58 秒</span><br>线性代数套件：H200 <span class="nw">22 秒</span>，B300 <span class="nw">34 秒</span></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      <span class="en">It also runs on a fully loaded accelerator: keep your own training job or stress test running on the same GPU and start <code>aritheia run</code> alongside it, and results are still verified bit for bit. In our test, an RTX series GPU (compute capability 12.0) at 100% utilisation and its power limit under a background load completed the quick profile normally, in about twice the idle time, while the background job kept running. Before each round, <code>soak</code> checks the free memory and skips, and counts, any round that does not fit, so other jobs keep their memory.</span>
+      <span class="zh">满载时也可以运行：在同一张 GPU 上保持你自己的训练任务或压力测试运行，同时执行 <code>aritheia run</code>，结果照常逐位核对。实测中，一张 RTX series GPU（compute capability 12.0）在后台负载下利用率 100%、功耗达到上限，quick profile 照常完成，用时约为空闲时的两倍，后台任务全程正常运行。<code>soak</code> 每轮先看剩余显存，放不下的轮次跳过并计数，不挤占其他任务的显存。</span>
+    </p>
+    <p class="note">
+      <span class="en">Also available: <code>stack-check</code> (matrix probes without an NVIDIA GPU), <code>consistency</code> (compares same-model accelerators bit for bit to find the one that differs), and <code>replay</code> (re-checks a saved failure offline without a GPU). Times are from the project's own runs: H200, B200, B300 and RTX series (compute capability 12.0) with PyTorch 2.15.0+cu132; RTX series (compute capability 8.6, healthy GPU) and Tesla T10 on one test server with PyTorch 2.13.0+cu130.</span>
+      <span class="zh">另有：<code>stack-check</code>（无 NVIDIA GPU 时运行矩阵探针）、<code>consistency</code>（同型号的多个加速器逐位比对，找出与其余不一致的那一块）、<code>replay</code>（无需 GPU 离线复核已保存的失败用例）。表中用时均来自项目实测：H200、B200、B300 与 RTX series（compute capability 12.0）运行环境为 PyTorch 2.15.0+cu132；RTX series（compute capability 8.6，正常 GPU）与 Tesla T10 为同一测试服务器上的 PyTorch 2.13.0+cu130。</span>
+    </p>
+  </div>
+</section>
+
+<!-- ============ 05 Exit codes ============ -->
+<section class="band" id="exits">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">05</span>
+      <h2><span class="en">What the exit codes mean</span><span class="zh">exit code 的含义</span></h2>
+      <p>
+        <span class="en">Every command ends with one of four exit codes, so a script or CI job can act on the verdict without parsing the report. When a profile combines steps, the most severe code wins: 1, then 2, then 3, then 0.</span>
+        <span class="zh">每条命令都以四个 exit code 之一结束，脚本或 CI 无需解析报告即可按结论自动分流。按 profile 运行合并多步时，取最严重的一项：优先级依次为 1、2、3、0。</span>
+      </p>
+    </div>
+    <div class="exits">
+      <div>
+        <span class="code" style="color:var(--good)">0</span>
+        <h3><span class="en">No anomaly observed</span><span class="zh">未观察到异常</span></h3>
+        <p><span class="en">No finding in classes 1–3 and nothing needing attention; every checked result matched its exact answer or stayed within its derived error bound. A precision-setting difference alone keeps exit code 0.</span><span class="zh">class 1–3 均无发现，也没有需要关注的测量项；所有受检结果与精确答案一致，或落在推导出的误差界内。仅有精度设置差异时 exit code 仍为 0。</span></p>
+      </div>
+      <div>
+        <span class="code" style="color:var(--critical)">1</span>
+        <h3><span class="en">Anomaly</span><span class="zh">发现异常</span></h3>
+        <p><span class="en">Any finding in class 1 (hardware) or class 3 (source not determined), or a measurement that needs attention, such as unexplained precision below the declared type.</span><span class="zh">class 1（硬件算错）或 class 3（来源未定）有发现，或存在需要关注的测量项（如无设置可解释的精度低于声明）。</span></p>
+      </div>
+      <div>
+        <span class="code" style="color:var(--muted)">2</span>
+        <h3><span class="en">Incomplete</span><span class="zh">检查未完成</span></h3>
+        <p><span class="en">The run was interrupted, an error bound could not be confirmed, or command arguments were invalid. No verdict is given.</span><span class="zh">运行中断、误差界前提无法确认，或命令参数有误。不下结论。</span></p>
+      </div>
+      <div>
+        <span class="code" style="color:var(--warning)">3</span>
+        <h3><span class="en">Registered stack issues only</span><span class="zh">仅有已登记的软件栈问题</span></h3>
+        <p><span class="en">Every finding belongs to class 2, a registered software-stack defect. Kept separate from exit code 1 so scripts can distinguish a library that needs upgrading from a possible hardware fault.</span><span class="zh">所有发现均属于 class 2（已登记的软件栈缺陷）。单独设为 3，是为了让自动化脚本把“该升级软件库”和“可能是硬件坏了”直接区分开。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 Platforms ============ -->
+<section class="band alt" id="platforms">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">06</span>
+      <h2><span class="en">Platforms</span><span class="zh">支持平台</span></h2>
+      <p>
+        <span class="en">The four classes follow the same rules on every platform, but what they describe differs by platform.</span>
+        <span class="zh">四个 class 的判定规则在各平台上完全一致，但结论所指向的对象不同。</span>
+      </p>
+    </div>
+    <div class="grid3">
+      <div>
+        <span class="label"><span class="en">Device + stack check · unit-level localisation</span><span class="zh">设备与软件栈检查 · 支持执行单元级定位</span></span>
+        <h3>NVIDIA GPU</h3>
+        <p><span class="en">Checks run mainly through PyTorch and vendor libraries, separating hardware faults from software defects by repeating failures and cross-checking against the CPU. Two native probes test BF16 MMA and FP32 FMA instructions directly on the chip, recording which logical SMs were exercised as hardware evidence for class 1.</span><span class="zh">主要通过 PyTorch 与厂商库运行，用同一设备重复和 CPU 对照，把硬件故障与软件缺陷区分开。两个原生探针直接在芯片上测试 BF16 MMA 与 FP32 FMA 指令，记录逻辑 SM 覆盖情况，作为 class 1 的硬件定位证据。</span></p>
+      </div>
+      <div>
+        <span class="label"><span class="en">Software-stack report</span><span class="zh">软件栈验证报告</span></span>
+        <h3>Apple silicon</h3>
+        <p><span class="en">Checks CPU and GPU paths through PyTorch and MLX.</span><span class="zh">通过 PyTorch 和 MLX 检查 CPU 与 GPU 计算路径。</span></p>
+      </div>
+      <div>
+        <span class="label"><span class="en">Software-stack report</span><span class="zh">软件栈验证报告</span></span>
+        <h3>Google TPU</h3>
+        <p><span class="en">Runs through JAX and through PyTorch's native TPU backend; tested by the project on Google TPU.</span><span class="zh">支持通过 JAX 以及 PyTorch 原生 TPU 后端运行；项目团队已在 Google TPU 上实测。</span></p>
+      </div>
+    </div>
+    <p>
+      <span class="en">A software-stack report binds to a specific combination of versions: framework, backend, execution mode, device type, runtime, math libraries and precision settings. Two machines running the exact same combination are expected to produce the same report, and upgrading a package on the same machine can change the outcome.</span>
+      <span class="zh">软件栈验证报告绑定的是一整组版本组合：框架、后端与执行模式、设备类型、运行时、数学库及精度设置。版本组合相同的两台机器应当给出一致的结果；同一台机器升级软件后，结果可能改变。</span>
+    </p>
+    <p class="note"><span class="en">AMD GPUs (ROCm) and Intel Gaudi (hpu): the general checks can run through PyTorch, supported in principle but not tested by this project.</span><span class="zh">AMD GPU（ROCm）、英特尔 Gaudi（hpu）：可以通过 PyTorch 运行通用检查，理论上支持，本项目尚未测试。</span></p>
+  </div>
+</section>
+
+<!-- ============ 07 Limits ============ -->
+<section class="band" id="scope">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">07</span>
+      <h2><span class="en">What a result covers</span><span class="zh">结果的适用范围</span></h2>
+    </div>
+    <div class="limits">
+      <div>
+        <h3><span class="en">The report names what it covered</span><span class="zh">报告写明覆盖范围</span></h3>
+        <p><span class="en">Every report lists the operators, shapes, precision paths and software versions it checked, and every verdict traces back to specific entries. For more shapes and longer runs, use the <code>standard</code> or <code>full</code> profile.</span><span class="zh">每份报告都写明本次检查的算子、形状、精度路径和软件版本，每条结论都能追溯到具体条目。需要更多形状和更长的运行，可选用 standard 或 full profile。</span></p>
+      </div>
+      <div>
+        <h3><span class="en">Choose the profile by run length</span><span class="zh">按运行时长选择 profile</span></h3>
+        <p><span class="en">Intermittent faults are covered by run length. At about 777 soak rounds per minute (RTX series), a fault that triggers once in <span class="nw">1,000 rounds</span> is caught at least once with probability 0.54 in <code>quick</code>, 0.98 in <code>standard</code> and above 0.9999 in <code>full</code>. Rounds per minute vary with the accelerator and shape.</span><span class="zh">偶发故障靠运行时长覆盖。以 RTX series 每分钟约 <span class="nw">777 轮</span> soak 计，对每 <span class="nw">1,000 轮</span>触发一次的故障，至少检出一次的概率为：quick profile 0.54，standard profile 0.98，full profile 高于 0.9999。每分钟轮数随加速器和形状而变。</span></p>
+      </div>
+      <div>
+        <h3><span class="en">Class 2 matches registered conditions</span><span class="zh">Class 2 按登记条件匹配</span></h3>
+        <p><span class="en">Each built-in registered entry lists its matching conditions, such as library version, compute capability and the form of the wrong values. A failure that meets every condition goes to class 2, and the report names the defect ID and the version that fixes it.</span><span class="zh">内置的每个登记条目都写明了匹配条件，如库版本、compute capability 和错误值的形态。条件全部吻合的错误归入 class 2，报告给出缺陷编号和修复版本。</span></p>
+      </div>
+      <div>
+        <h3><span class="en">Class 3 goes to instruction-level probes</span><span class="zh">Class 3 由指令级深度探针确定来源</span></h3>
+        <p><span class="en">A deterministic, accelerator-only failure with no registered entry and no independent hardware evidence goes to class 3. Every failing case is saved and replays offline with <code>aritheia replay</code>; chip-level instruction probes (private beta) identify their source.</span><span class="zh">只在加速器上稳定复现、没有已登记条目、也没有独立硬件证据的错误归入 class 3。失败用例全部落盘，可用 <code>aritheia replay</code> 离线回放；芯片指令级深度探针（内测）可以确定这类错误的来源。</span></p>
+      </div>
+      <div>
+        <h3><span class="en">Checks run operator by operator</span><span class="zh">以算子为单位检查</span></h3>
+        <p><span class="en">Each operator is tested on constructed inputs with a unique exact answer, so no business data or full model is needed. Model-specific fused kernels plug in through <code>--plugin</code> and get the same detection and attribution.</span><span class="zh">每个算子都用专门构造、答案唯一的输入测试，不需要业务数据或完整模型。模型专用的融合 kernel 可以通过 <code>--plugin</code> 接入，走同样的检测与归因。</span></p>
+      </div>
+      <div>
+        <h3><span class="en">Native probes: BF16 MMA and FP32 FMA</span><span class="zh">原生探针：BF16 MMA 与 FP32 FMA</span></h3>
+        <p><span class="en">The current release's native probes cover BF16 MMA and FP32 FMA; native probes for Hopper <code>wgmma</code> and Blackwell <code>tcgen05</code> instructions are in private beta. On those GPUs, tensor cores are checked through the libraries PyTorch calls.</span><span class="zh">当前版本的原生探针覆盖 BF16 MMA 与 FP32 FMA，针对 Hopper <code>wgmma</code> 与 Blackwell <code>tcgen05</code> 指令的原生探针在内测。在这些架构上，Tensor Core 通过 PyTorch 调用的底层库检查。</span></p>
+      </div>
+    </div>
+    <p class="note"><span class="en"><code>consistency</code> compares accelerators of the same model bit for bit to find the one that differs from the rest of a batch; correctness itself is judged against the exact answers in <code>check</code>, <code>soak</code> and <code>ops</code>.</span><span class="zh"><code>consistency</code> 逐位比对同型号加速器，用于在整批机器中找出与其余不一致的那一块；结果是否正确，由 <code>check</code>、<code>soak</code> 和 <code>ops</code> 的精确答案判定。</span></p>
+  </div>
+</section>
+
+<!-- ============ 08 Capabilities & roadmap ============ -->
+<section class="band alt" id="capabilities">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">08</span>
+      <h2><span class="en">Capabilities &amp; roadmap</span><span class="zh">当前能力与研发方向</span></h2>
+    </div>
+    <div class="cap-main">
+      <span class="badge b-ok"><span class="en">Open source · Free · Apache-2.0</span><span class="zh">开源 · 免费 · Apache-2.0</span></span>
+      <h3>Aritheia</h3>
+      <ul>
+        <li><span class="en">Everything described on this page: run it yourself and get a verdict sorted into the four classes in minutes.</span><span class="zh">本页介绍的全部检查与归因能力：自行运行，几分钟内得到按 class 归好的结论。</span></li>
+        <li><span class="en">Plug in custom operators with <code>--plugin</code>.</span><span class="zh">支持通过 <code>--plugin</code> 接入自定义算子。</span></li>
+        <li><span class="en">Makes no network connection at all in this release; all reports stay local.</span><span class="zh">当前公开版本完全不联网，所有报告均保存在本地。</span></li>
+      </ul>
+    </div>
+    <div class="roadmap">
+      <p><span class="badge"><span class="en">Private beta</span><span class="zh">内测中</span></span><span><span class="en">Hardware-level repair: once a fault is localised to a specific execution unit (SM), masking that unit restores correct results on the accelerator (<a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta">request beta access →</a>).</span><span class="zh">硬件级修复：把故障定位到具体执行单元（SM）后屏蔽该单元，加速器即可恢复正确的计算结果（<a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta">申请内测 →</a>）。</span></span></p>
+      <p><span class="badge"><span class="en">Private beta</span><span class="zh">内测中</span></span><span><span class="en">Deep instruction-level probes for the newest instruction sets (<a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta">request beta access →</a>).</span><span class="zh">针对新一代指令集的芯片指令级深度探针（<a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta">申请内测 →</a>）。</span></span></p>
+      <p><span class="badge"><span class="en">Continuously updated</span><span class="zh">持续更新中</span></span><span><span class="en">The Aritheia Reliability Database: an open record of what was detected on which accelerator and software stack.</span><span class="zh">Aritheia 可靠性数据库：公开记录在哪种加速器和软件栈组合上查出过什么。</span></span></p>
+      <p><span class="badge"><span class="en">Research &amp; development</span><span class="zh">研究与开发中</span></span><span><span class="en">AI infrastructure integrity certification: a server sends random challenges and verifies remotely that an accelerator and its software stack compute correctly.</span><span class="zh"><span class="nw">AI Infra</span> 计算完整性认证：服务端下发随机算题，远程验证加速器与软件栈的计算正确性。</span></span></p>
+      <p><span class="badge"><span class="en">Research &amp; development</span><span class="zh">研究与开发中</span></span><span><span class="en">In-flight checks while a job is running, in the line of <a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a> (arXiv:2611.01527), and unattended continuous probing, automatic repair and integrity assurance for cluster training, high-precision scientific computing and automated wet labs.</span><span class="zh">与 <a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a>（arXiv:2611.01527）一脉相承的运行中实时校验，以及面向集群训练、高精度科学计算与全自动湿实验室的无人值守持续探测、自动修复与保真。</span></span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 Install ============ -->
+<section class="band" id="install">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">09</span>
+      <h2><span class="en">Install</span><span class="zh">安装</span></h2>
+      <p>
+        <span class="en">Install into a 64-bit Python 3.10+ environment. PyTorch is a regular dependency: if your environment already has PyTorch, Aritheia uses it and never replaces it; on a new machine without PyTorch, <code>pip</code> installs the standard build together with Aritheia. With older drivers or on Windows, install the matching build from <a href="https://pytorch.org/get-started/locally/" target="_blank" rel="noopener">pytorch.org</a> first. Aritheia never touches drivers, clocks, voltage or power limits, and downloads no datasets or models.</span>
+        <span class="zh">在 <span class="nw">64 位</span> Python 3.10+ 环境中安装。PyTorch 是常规依赖：环境里已有 PyTorch 时直接使用，不会替换；新机器上没有时，<code>pip</code> 会和 Aritheia 一起装上标准版本。驱动较旧或在 Windows 上，请先按 <a href="https://pytorch.org/get-started/locally/" target="_blank" rel="noopener">pytorch.org</a> 装好对应版本。Aritheia 不动驱动、频率、电压与功耗上限；不下载任何数据集或模型。</span>
+      </p>
+    </div>
+
+    <div class="cmd-wrap">
+      <div class="cmd-bar">
+        <span>CUDA / NVIDIA GPU · PyPI</span>
+        <button class="copyicon" type="button" data-copy="python -m pip install aritheia&#10;aritheia doctor&#10;aritheia run --profile quick --device cuda:0 --out runs/gpu-001"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+      </div>
+<pre class="cmd">python -m pip install aritheia
+aritheia doctor
+aritheia run --profile quick --device cuda:0 --out runs/gpu-001</pre>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <h3><span class="en">Without an NVIDIA GPU</span><span class="zh">没有 NVIDIA GPU 时</span></h3>
+        <div class="cmd-wrap" style="margin-top:10px">
+          <div class="cmd-bar">
+            <span>CPU · Apple MPS · MLX · JAX TPU</span>
+            <button class="copyicon" type="button" data-copy="aritheia stack-check --device cpu&#10;aritheia stack-check --device mps&#10;aritheia ops --backend mlx --device gpu --mode sweep&#10;aritheia ops --backend jax --device tpu --mode sweep"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+          </div>
+<pre class="cmd"><span class="d"># CPU, or the Apple GPU through PyTorch</span>
+aritheia stack-check --device cpu
+aritheia stack-check --device mps
+<span class="d"># Apple MLX: pip install "aritheia[mlx]"</span>
+aritheia ops --backend mlx --device gpu --mode sweep
+<span class="d"># TPU through JAX: pip install "aritheia[jax]"</span>
+aritheia ops --backend jax --device tpu --mode sweep</pre>
+        </div>
+      </div>
+      <div>
+        <h3><span class="en">What leaves the machine</span><span class="zh">哪些数据会离开本机</span></h3>
+        <ul class="plain" style="margin-top:10px">
+          <li><span class="en">Nothing. This release makes no network connection when it runs: no downloads, no prompts, and no uploads.</span><span class="zh">什么都不会离开本机。当前版本运行时完全不联网：不下载、不弹窗询问，也不上传任何数据。</span></li>
+          <li><span class="en">Every report stays in the local folder you choose: <code>report.json</code> and <code>report.html</code> per step, plus <code>run.json</code> and <code>run.html</code> for a profile.</span><span class="zh">所有结果均保存在你指定的本地目录：每一步生成 <code>report.json</code> 和 <code>report.html</code>，按 profile 运行另生成汇总的 <code>run.json</code> 和 <code>run.html</code>。</span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">
+      <span class="en">First official release: 2026-11-30. Installing from source and the Windows instructions are in the <a href="https://github.com/INTOSYN/aritheia/blob/main/README.md" data-repo="/blob/main/README.md" target="_blank" rel="noopener">README</a>; every command lists its options with <code>--help</code>.</span>
+      <span class="zh">首个正式版本于 2026-11-30 发布。从源码安装和 Windows 指引见 <a href="https://github.com/INTOSYN/aritheia/blob/main/README.zh-CN.md" data-repo="/blob/main/README.zh-CN.md" target="_blank" rel="noopener">README</a>；各命令的完整选项用 <code>--help</code> 查看。</span>
+    </p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© INTOSYN</span>
+    <span><span class="en">Public release: 30 November 2026</span><span class="zh">公开发布：2026 年 11 月 30 日</span></span>
+    <a href="index.html"><span class="en">Home</span><span class="zh">首页</span></a>
+    <a href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://github.com/INTOSYN/aritheia/blob/main/README.md" data-repo="/blob/main/README.md" target="_blank" rel="noopener">README</a>
+    <a href="https://github.com/INTOSYN/aritheia/blob/main/LICENSE" data-repo="/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a>
+    <a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a>
+    <p class="coop"><span class="en">Bug reports, suggestions and contributions to the Reliability Database: <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub issues</a>. Results you would rather not post publicly (a zipped output folder), private beta access and the research directions under Capabilities &amp; roadmap: <a href="mailto:levi@aritheia.com" data-mail="contact" data-mail-text="">levi@aritheia.com</a>.</span><span class="zh">问题和建议，以及想为可靠性数据库做出贡献，请在 <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub 提 issue</a>；不方便公开的检测结果（输出文件夹打包）、申请内测或交流“能力与方向”中的研发方向，请发邮件至 <a href="mailto:levi@aritheia.com" data-mail="contact" data-mail-text="">levi@aritheia.com</a>。</span></p>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

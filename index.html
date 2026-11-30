@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aritheia</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aritheia">
+<meta property="og:title" content="Aritheia">
+<meta property="og:url" content="https://www.aritheia.com/">
+<meta name="twitter:card" content="summary">
+<meta property="og:description" content="Aritheia is a computational integrity framework for AI infrastructure. It detects, diagnoses and fixes silent numerical errors with exact zero-tolerance checks, attributing each to hardware, software stack or precision setting. Open source, Apache-2.0.">
+<meta name="description" content="Aritheia is a computational integrity framework for AI infrastructure. It detects, diagnoses and fixes silent numerical errors with exact zero-tolerance checks, attributing each to hardware, software stack or precision setting. Open source, Apache-2.0.">
+<script>
+(function () {
+  var d = document.documentElement, t = null, l = null;
+  try { t = localStorage.getItem('aritheia-theme'); l = localStorage.getItem('aritheia-lang'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  if (l !== 'zh' && l !== 'en') l = (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  d.setAttribute('data-theme', t); d.lang = l;
+})();
+</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="home" data-title-en="Aritheia: A computational integrity framework for AI infrastructure" data-title-zh="Aritheia：面向 AI Infra 的计算完整性框架">
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Aritheia">
+      <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="arm0" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="23.34" cy="39.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask><mask id="arm1" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="32.00" cy="24.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask><mask id="arm2" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="40.66" cy="39.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask></defs><g fill="none" stroke="currentColor" stroke-width="5.4"><circle cx="32.00" cy="24.50" r="13.2" mask="url(#arm0)"/><circle cx="40.66" cy="39.50" r="13.2" mask="url(#arm1)"/><circle cx="23.34" cy="39.50" r="13.2" mask="url(#arm2)"/></g></svg>
+      Aritheia
+    </a>
+    <nav class="desk-nav" aria-label="Sections">
+      <a href="#how"><span class="en">Method</span><span class="zh">判定方法</span></a>
+      <a href="#upgrade"><span class="en">Upgrades</span><span class="zh">升级</span></a>
+      <a href="#accept"><span class="en">Hardware</span><span class="zh">验收硬件</span></a>
+      <a href="#migrate"><span class="en">Porting</span><span class="zh">迁移验证</span></a>
+      <a href="#science"><span class="en">Science</span><span class="zh">科学计算</span></a>
+      <a href="#found"><span class="en">Findings</span><span class="zh">发现</span></a>
+      <a href="#security"><span class="en">Security</span><span class="zh">安全</span></a>
+      <a href="#impact"><span class="en">Impact</span><span class="zh">代价</span></a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a href="details.html" target="_blank" rel="noopener"><span class="en">Docs</span><span class="zh">文档</span></a>
+      <a href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <div class="toggles">
+      <a class="tbtn mob-page-link" href="details.html" target="_blank" rel="noopener"><span class="en">Docs</span><span class="zh">文档</span></a>
+      <button class="tbtn" id="theme-toggle" type="button" aria-pressed="false"><span class="en">Dark</span><span class="zh">深色</span></button>
+      <button class="tbtn" id="lang-toggle" type="button">中文</button>
+      <button class="tbtn menu-btn" id="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap">
+      <a href="#how"><span class="en">Method</span><span class="zh">判定方法</span></a>
+      <a href="#upgrade"><span class="en">Upgrading the stack</span><span class="zh">升级软件栈</span></a>
+      <a href="#accept"><span class="en">Accepting hardware</span><span class="zh">验收硬件</span></a>
+      <a href="#migrate"><span class="en">Checking ported operators</span><span class="zh">迁移验证</span></a>
+      <a href="#science"><span class="en">Scientific computing</span><span class="zh">科学计算</span></a>
+      <a href="#found"><span class="en">Pre-launch findings</span><span class="zh">实测发现</span></a>
+      <a href="#security"><span class="en">Security</span><span class="zh">安全</span></a>
+      <a href="#impact"><span class="en">Cost of silent errors</span><span class="zh">静默算错的代价</span></a>
+      <a href="#install"><span class="en">Install</span><span class="zh">安装</span></a>
+      <a href="details.html" target="_blank" rel="noopener"><span class="en">Technical details</span><span class="zh">技术文档</span></a>
+      <a href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+<!-- ============ Hero ============ -->
+<section class="hero-x">
+  <div class="wrap">
+    <div class="hero-kicker">
+      <span class="dot" aria-hidden="true"></span>
+      <span><span class="en"><span class="nw">A computational integrity framework</span> <span class="nw">for AI infrastructure</span> <span class="nw">· Open source · Apache-2.0</span></span><span class="zh">面向 <span class="nw">AI Infra</span> 的计算完整性框架 · 开源 · Apache-2.0</span></span>
+    </div>
+    <div>
+      <h1>
+        <span class="en">Detect, diagnose and fix silent numerical errors <span class="nw">on accelerators</span></span>
+        <span class="zh"><span class="nw">加速器</span><span class="nw">静默数值错误</span>的<span class="nw">检测、诊断与修复</span></span>
+      </h1>
+      <p class="lead">
+        <span class="en">Aritheia checks accelerator results against exact answers with zero tolerance, determines whether an error comes from the hardware, a library or compiler, or a precision setting, and gives the fix: an upgrade command for a software defect, the setting for a precision issue, and hardware-level repair in private beta. Your own operators plug in with <code>--plugin</code> and go through the same checks and attribution. A run takes a few minutes.</span>
+        <span class="zh">Aritheia 用零容差的精确探针检查加速器的计算结果，判断错误来自硬件、软件库或编译器，还是精度设置，并给出修复办法：软件缺陷给出升级命令，精度问题给出对应设置，硬件级修复正在内测。自己的算子可以通过 <code>--plugin</code> 接入，走同样的检测和归因。一次检查只需几分钟。</span>
+      </p>
+      <div class="actions">
+        <a class="btn" href="#install"><span class="en">Install</span><span class="zh">安装</span></a>
+        <a class="btn ghost" href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
+        <a class="textlink" href="details.html" target="_blank" rel="noopener"><span class="en">Technical details →</span><span class="zh">技术文档 →</span></a>
+      </div>
+
+      <div class="inst-box">
+        <div class="inst-head">
+          <div class="inst-tabs" role="tablist" aria-label="Install method">
+            <button type="button" role="tab" id="hi-pypi" aria-selected="true" aria-controls="hp-pypi">PyPI</button>
+            <button type="button" role="tab" id="hi-src" aria-selected="false" aria-controls="hp-src"><span class="en">From source</span><span class="zh">源码安装</span></button>
+          </div>
+          <span class="inst-note"><span class="en">Keeps your existing PyTorch untouched</span><span class="zh">不改动现有的 PyTorch 与驱动</span></span>
+        </div>
+        <div class="inst-panel" id="hp-pypi" role="tabpanel" aria-labelledby="hi-pypi">
+          <code><span class="p">$ </span>pip install aritheia &amp;&amp; aritheia run</code>
+          <button class="copyicon" type="button" data-copy="pip install aritheia && aritheia run"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+        </div>
+        <div class="inst-panel" id="hp-src" role="tabpanel" aria-labelledby="hi-src" hidden>
+          <code><span class="p">$ </span>git clone https://github.com/INTOSYN/aritheia.git &amp;&amp; cd aritheia &amp;&amp; python -m pip install .</code>
+          <button class="copyicon" type="button" data-copy="git clone https://github.com/INTOSYN/aritheia.git && cd aritheia && python -m pip install ."><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="termwin evid">
+      <div class="evid-tabs" role="tablist" aria-label="Real findings by platform">
+        <button type="button" role="tab" id="tab-nv" aria-selected="true" aria-controls="ev-nv">NVIDIA B300</button>
+        <button type="button" role="tab" id="tab-tpu" aria-selected="false" aria-controls="ev-tpu">Google TPU</button>
+        <button type="button" role="tab" id="tab-apple" aria-selected="false" aria-controls="ev-apple">Apple silicon</button>
+        <button type="button" role="tab" id="tab-rtx" aria-selected="false" aria-controls="ev-rtx">RTX series</button>
+      </div>
+
+      <!-- Panel 1: NVIDIA B300 -->
+      <div class="evid-panel" id="ev-nv" role="tabpanel" aria-labelledby="tab-nv">
+        <div class="evid-meta">
+          <span>PyTorch 2.15.0 · cuBLAS 13.4.1.3</span>
+          <span class="evid-tag kn"><span class="en">EXIT 3 · STACK DEFECT</span><span class="zh">exit code 3 · 软件栈缺陷</span></span>
+        </div>
+<pre><span class="t">$ pip3 install torch          # torch 2.15.0, cuBLAS 13.4.1.3</span>
+<span class="t">$ aritheia soak --duration 5m</span>
+  round 366 zero_sum bf16 1×80×4609×1024: <span class="bad">FAIL_NUMERICAL</span>
+  NVIDIA B300 | 2030 rounds | <span class="bad">failed 1</span> | <span class="bad">NUMERICAL_ANOMALY_DETECTED</span>
+<span class="t">$ aritheia run --profile quick</span>
+<span class="t">[ 153.2 s]</span> matmul_coverage <span class="bad">RESULT ERROR</span>
+<span class="t">           …</span>
+<span class="t">[ 173.2 s]</span> Hardware-type anomalies: 0
+           Known software-stack issues: <span class="kn">10</span>
+           <span class="kn">KNOWN-8</span>: cuBLAS split-K defect (NVIDIA CUB-6580689)
+── Profile quick: <span class="kn">KNOWN_SOFTWARE_STACK_ISSUE</span> (2.9 min)</pre>
+        <p class="cap"><span class="en">Partial output from two runs: the random soak and the matrix-multiply coverage check both caught the defect. Both native probes pass on every execution unit; the problem lies in a library kernel.</span><span class="zh">两次运行的部分输出：随机 soak 和矩阵乘覆盖检查都抓到了这个缺陷。两个原生探针在所有执行单元上都通过，问题出在库里的 kernel。</span></p>
+      </div>
+
+      <!-- Panel 2: Google TPU -->
+      <div class="evid-panel" id="ev-tpu" role="tabpanel" aria-labelledby="tab-tpu" hidden>
+        <div class="evid-meta">
+          <span>complex64 · PyTorch TPU &amp; JAX</span>
+          <span class="evid-tag bad"><span class="en">SILENT WRONG VALUE</span><span class="zh">静默返回错误结果</span></span>
+        </div>
+        <div class="evbody">
+          <table class="evt">
+            <thead><tr><th><span class="en">Call on Google TPU</span><span class="zh">Google TPU 上的调用</span></th><th><span class="en">Expected</span><span class="zh">正确值</span></th><th><span class="en">Got</span><span class="zh">实际返回</span></th></tr></thead>
+            <tbody>
+              <tr><td><code>tanh(40 + 0i)</code></td><td>1.0</td><td class="warn">0.9999964</td></tr>
+              <tr><td><code>tanh(44 + 0i)</code></td><td>1.0</td><td class="bad">0.0</td></tr>
+              <tr><td><code>tan(0 + 45i)</code></td><td>1.0i</td><td class="bad">0</td></tr>
+              <tr><td><code>tan(0 + 50i)</code></td><td>1.0i</td><td class="bad">NaN</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cap"><span class="en">No error and no warning; PyTorch's TPU backend and JAX return identical values. Returning 0 or NaN at the thresholds is published in arXiv:2611.00624; the precision loss below the thresholds (first row) is not in the paper.</span><span class="zh">全程不报错、无警告；PyTorch 的 TPU 后端与 JAX 返回完全相同的值。阈值处返回 0 或 NaN 已见于公开论文（arXiv:2611.00624）；阈值以下的精度损失（第一行）论文未提及。</span></p>
+      </div>
+
+      <!-- Panel 3: Apple silicon -->
+      <div class="evid-panel" id="ev-apple" role="tabpanel" aria-labelledby="tab-apple" hidden>
+        <div class="evid-meta">
+          <span>MLX · Apple silicon</span>
+          <span class="evid-tag ok"><span class="en">MERGED FIX &amp; OPEN BUG</span><span class="zh">修复已合并 · Bug 已确认</span></span>
+        </div>
+        <div class="evbody">
+          <div class="evstat">
+            <div class="l"><span><span class="en">float64 convolution · silent float32 arithmetic</span><span class="zh">float64 卷积 · 静默按 float32 计算</span></span><code>(1 + 2^-30) - 1</code></div>
+            <div class="v"><span><small><span class="en">Expected (float64)</span><span class="zh">正确值（float64）</span></small>9.3e-10</span><span><small><span class="en">Got (dtype=float64)</span><span class="zh">实际返回（类型仍标 float64）</span></small><b class="bad">0.0</b></span></div>
+          </div>
+          <div class="evstat">
+            <div class="l"><span><span class="en">exp · largest error across [-87, 87] (ulp)</span><span class="zh">exp · [-87, 87] 区间最大误差（最小单位）</span></span><code>mlx#4987</code></div>
+            <div class="v"><span><small><span class="en">Before fix</span><span class="zh">修复前</span></small><b class="bad">63.52</b></span><span><small><span class="en">After our fix</span><span class="zh">修复后</span></small><b class="ok">1.10</b></span></div>
+          </div>
+        </div>
+        <p class="cap"><span class="en">The array says float64, the arithmetic was float32: reported, and labelled a bug by Apple's MLX team (mlx#4988). exp: our fix was merged (mlx#4987).</span><span class="zh">返回数组标着 float64，底层实际按 float32 计算：已提交 issue，Apple MLX 团队已标记为 bug（mlx#4988）。exp：我们的修复已合并（mlx#4987）。</span></p>
+      </div>
+
+      <!-- Panel 4: RTX series -->
+      <div class="evid-panel" id="ev-rtx" role="tabpanel" aria-labelledby="tab-rtx" hidden>
+        <div class="evid-meta">
+          <span>BioAgent-DF · Appendix A</span>
+          <span class="evid-tag bad"><span class="en">EXIT 1 · HARDWARE FAULT</span><span class="zh">exit code 1 · 硬件故障</span></span>
+        </div>
+        <div class="evbody">
+          <p class="evh"><span class="en">Two classes of hardware fault: Case 1 and Case 2</span><span class="zh">两类硬件故障：Case 1 与 Case 2</span></p>
+          <table class="evt">
+            <thead><tr><th></th><th>Case 1</th><th>Case 2</th></tr></thead>
+            <tbody>
+              <tr><td><span class="en">Pattern</span><span class="zh">类型</span></td><td><span class="en"><span class="nw">size-dependent</span></span><span class="zh"><span class="nw">尺寸依赖型</span></span></td><td><span class="en">expanded trigger</span><span class="zh"><span class="nw">触发范围扩展型</span></span></td></tr>
+              <tr><td><span class="en">Failed matrix calls</span><span class="zh">矩阵调用出错</span></td><td class="bad">5/8</td><td class="bad">8/8</td></tr>
+              <tr><td><span class="en">Outside error bound</span><span class="zh">超出误差界的元素</span></td><td class="bad"><span class="nw">3,529–3,618</span></td><td class="bad"><span class="nw">11,944–12,255</span></td></tr>
+              <tr><td><span class="nw">FP32 / FP64</span></td><td class="ok"><span class="en">correct</span><span class="zh">正确</span></td><td class="ok"><span class="en">correct</span><span class="zh">正确</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cap"><span class="en">FP32 and FP64 stay correct; BF16, FP16, TF32 and INT8 go silently wrong. The error arises in the compute unit, not in memory: native probes operate directly on registers, bypassing device memory, and still fail, so ECC reports nothing. It localises to a specific execution unit. Both cases: BioAgent-DF, Appendix A.</span><span class="zh">FP32 和 FP64 一直正确，BF16、FP16、TF32 和 INT8 静默算错。错误发生在计算单元而非显存：原生探针直接在寄存器上运算、跳过显存，照样出错，因此 ECC 不会报错。可定位到具体的执行单元。两类故障见 BioAgent-DF 论文附录 A。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Hardware Strip ============ -->
+<div class="hwstrip">
+  <div class="wrap">
+    <span class="lbl"><span class="en">Tested on</span><span class="zh">已测试的硬件</span></span>
+    <div class="hw-groups">
+      <span class="hw-group">
+        <span class="hw-vendor">NVIDIA</span>
+        <span class="hw">B300</span><span class="hw-dot">·</span>
+        <span class="hw">B200</span><span class="hw-dot">·</span>
+        <span class="hw">H200</span><span class="hw-dot">·</span>
+        <span class="hw">A100</span><span class="hw-dot">·</span>
+        <span class="hw">L4</span><span class="hw-dot">·</span>
+        <span class="hw">Tesla T10</span><span class="hw-dot">·</span>
+        <span class="hw">RTX series</span>
+      </span>
+      <span class="hw-group"><span class="hw">Google TPU</span></span>
+      <span class="hw-group"><span class="hw">Apple silicon</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Value Overview ============ -->
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="en">Where it applies</span><span class="zh">适用场景</span></h2>
+    </div>
+    <div class="uses4">
+      <div>
+        <h3><span class="en">Acceptance of new accelerators</span><span class="zh">新加速器到货验收</span></h3>
+        <p><span class="en">Confirm in a few minutes that each accelerator computes correctly at the precisions training uses. Every mismatch is saved for offline replay.</span><span class="zh">几分钟内确认每个加速器在训练实际使用的精度下计算正确；出错时自动保存可离线复核的证据。</span></p>
+      </div>
+      <div>
+        <h3><span class="en">Check every upgrade</span><span class="zh">升级前后各查一遍</span></h3>
+        <p><span class="en">Run it across driver, PyTorch or math-library updates to catch regressions introduced by bundled libraries before jobs start.</span><span class="zh">升级驱动、PyTorch 或数学库前后各运行一次，在正式任务开始前发现新版本引入的计算错误。</span></p>
+      </div>
+      <div>
+        <h3><span class="en">Check precision before porting</span><span class="zh">迁移平台前核实实际精度</span></h3>
+        <p><span class="en">Measure the bits actually kept: on Google TPU, an FP32 matrix product on large shapes multiplies BF16 operands by default and keeps <span class="nw">8 significant bits</span>.</span><span class="zh">实测乘法保留的有效位数：同样是 FP32 矩阵乘，Google TPU 上的大矩阵默认用 BF16 操作数相乘，有效位数只有 <span class="nw">8 位</span>。</span></p>
+      </div>
+      <div>
+        <h3><span class="en">Locate the source of an error</span><span class="zh">定位错误来源</span></h3>
+        <p><span class="en">Know whether the fault lies in the accelerator, a library or a precision setting, instead of re-running failed jobs blind.</span><span class="zh">判断问题出在加速器、软件库还是精度设置，避免在有问题的机器或环境上反复重跑。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ How a Result is Classified ============ -->
+<section class="sec alt" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker"><span class="en">Method</span><span class="zh">判定方法</span></div>
+      <h2><span class="en">How a result is classified</span><span class="zh">结果如何归类</span></h2>
+      <p><span class="en">Aritheia uses no empirical tolerances. Every exact probe has a single answer computed on the host; when a result disagrees, it is re-checked on the same device, on the CPU and at higher precision, attributed to hardware, a library, a compiler or a precision setting, and filed in one of four classes by how to resolve it.</span><span class="zh">Aritheia 不使用经验容差。每个精确探针都有唯一确定的正确答案，由主机算出；结果不一致时，在同一设备、CPU 和更高精度上复核，区分硬件、软件库、编译器与精度设置，并按处理方式归入四个 class。</span></p>
+    </div>
+
+    <div class="flow3" aria-label="Attribution pipeline">
+      <div class="flow-step">
+        <div class="flow-top"><span class="flow-idx">STEP 1</span><span class="flow-tag"><span class="en">0 tolerance</span><span class="zh">零容差</span></span></div>
+        <h3><span class="en">Constructed exact probes</span><span class="zh">构造有唯一精确答案的探针</span></h3>
+        <p><span class="en">Inputs, partial sums and outputs are exactly representable; the device output must match the host's integer or rational reference bit for bit.</span><span class="zh">输入、中间累加与输出均可精确表示；加速器输出必须与主机算出的整数或有理数参考值逐位一致。</span></p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-top"><span class="flow-idx">STEP 2</span><span class="flow-tag">3× · 2× · 1×</span></div>
+        <h3><span class="en">Automatic re-verification</span><span class="zh">自动重复与跨路径对照</span></h3>
+        <p><span class="en">Failed cases are re-run 3 more times on the same accelerator, twice on the host CPU (for localisation only), and once at wider precision.</span><span class="zh">抽出的失败用例会在同一加速器上重跑 <span class="nw">3 次</span>、在主机 CPU 上跑 <span class="nw">2 次</span>（只用于定位）、再用更高精度跑 <span class="nw">1 次</span>。</span></p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-top"><span class="flow-idx">STEP 3</span><span class="flow-tag">exit 0 / 1 / 2 / 3</span></div>
+        <h3><span class="en">A class and an exit code</span><span class="zh">归入四个 class，给出 exit code</span></h3>
+        <p><span class="en">Scripts and CI act directly on the exit code; every failure folder replays offline with <code>aritheia replay</code>. <a href="details.html#classes" target="_blank" rel="noopener">Full rules →</a></span><span class="zh">脚本和 CI 可直接按 exit code 分流处理；所有失败目录均可用 <code>aritheia replay</code> 离线回放。<a href="details.html#classes" target="_blank" rel="noopener">完整判据 →</a></span></p>
+      </div>
+    </div>
+
+    <div class="classes4">
+      <div class="k-hw">
+        <div class="class-meta"><span class="status critical"><span class="en">Class 1</span><span class="zh">Class 1</span></span><span class="exit-pill">exit 1</span></div>
+        <h3><span class="en">The hardware computed wrong</span><span class="zh">硬件算错</span></h3>
+        <p><span class="en">Wrong only on this accelerator and changing across repeats, or wrong the same way every time with independent hardware evidence in the same run (such as a native probe localising the anomaly to a few SMs).</span><span class="zh">只在这个加速器上出错，且多次重跑结果不一致；或者每次错得一样，但同一次运行里有独立的硬件证据（例如原生探针把异常定位到少数 SM）。</span></p>
+        <p class="todo"><span class="en">Next: <a href="#repair">self-repair (beta) →</a></span><span class="zh">下一步：<a href="#repair">自修复（内测）→</a></span></p>
+      </div>
+      <div class="k-known">
+        <div class="class-meta"><span class="status warning"><span class="en">Class 2</span><span class="zh">Class 2</span></span><span class="exit-pill">exit 3</span></div>
+        <h3><span class="en">Software-stack defect</span><span class="zh">软件栈缺陷</span></h3>
+        <p><span class="en">Matches every version, shape and bitwise error signature of a registered defect, and reproduces deterministically on your machine while the CPU is right. Every failure is attributed to that defect.</span><span class="zh">软件版本、矩阵形状及错误结果的逐位特征与已登记缺陷完全吻合，CPU 计算正确，且能在本机稳定复现。每一个错误都归因到这个缺陷。</span></p>
+        <p class="todo"><span class="en">Next: upgrade to the fixed version</span><span class="zh">下一步：升级到修复版本</span></p>
+      </div>
+      <div class="k-same">
+        <div class="class-meta"><span class="status info" style="--c:var(--undetermined)"><span class="en">Class 3</span><span class="zh">Class 3</span></span><span class="exit-pill">exit 1</span></div>
+        <h3><span class="en">Source not determined</span><span class="zh">来源未定</span></h3>
+        <p><span class="en">Wrong the same way on every repeat, with no registered defect and no hardware evidence in the run; re-check on a same-model device first. Deep instruction-level probes identify the source directly, with probes for the newest instruction sets in private beta.</span><span class="zh">每次都错得一样，未命中已登记缺陷，同次运行里也没有硬件证据；可先换同型号设备复查。芯片指令级深度探针可以直接确定错误来源，新一代指令集的探针正在内测。</span></p>
+        <p class="todo"><a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta"><span class="en">Request beta access →</span><span class="zh">申请内测 →</span></a></p>
+      </div>
+      <div class="k-prec">
+        <div class="class-meta"><span class="status info"><span class="en">Class 4</span><span class="zh">Class 4</span></span><span class="exit-pill">exit 0 / 1</span></div>
+        <h3><span class="en">Less precise than you think</span><span class="zh">实际精度与声明不同</span></h3>
+        <p><span class="en">Not miscomputed, but multiplied at fewer significant bits than the declared type. Exit 0 when a framework setting explains it; exit 1 when nothing explains it.</span><span class="zh">没算错，但乘法实际保留的有效位数低于声明类型。能由框架设置解释时 exit code 为 0；没有设置可解释时 exit code 为 1。</span></p>
+        <p class="todo"><span class="en">Next: change the precision setting</span><span class="zh">下一步：修改精度设置</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Scenario 1: Upgrading the Stack ============ -->
+<section class="sec" id="upgrade">
+  <div class="wrap feature">
+    <div class="feature-text">
+      <h2><span class="en">Upgrading the stack</span><span class="zh">升级软件栈</span></h2>
+      <p class="lead2"><span class="en">Run it before and after every upgrade of the driver, PyTorch or a math library. Exit code 3 separates library bugs from hardware faults in CI, and the report names both the defect ID and the package version that fixes it.</span><span class="zh">每次升级驱动、PyTorch 或数学库前后各运行一次。exit code 3 能在脚本和 CI 里把软件缺陷与硬件故障自动分开，报告直接写出缺陷编号和修复版本。</span></p>
+      <ul>
+        <li><span class="en">A plain <code>pip3 install torch</code> on 2026-11-28 installed PyTorch 2.15.0 with cuBLAS 13.4.1.3, which carries a published split-K defect.</span><span class="zh">2026-11-28 直接运行 <code>pip3 install torch</code>，装到的是 PyTorch 2.15.0，它自带的 cuBLAS 13.4.1.3 有一个已公开的 split-K 缺陷。</span></li>
+        <li><span class="en">Every profile runs <code>matmul_coverage</code>, which checks every position of the contraction dimension over 11,520 test points: output sides of 1, 16 and 256, K from 128 to 16,639, four memory layouts and two partitions, on every precision path. It is built to catch defects that trigger only at particular contraction lengths.</span><span class="zh">每个 profile 都会运行 <code>matmul_coverage</code>，在 <span class="nw">11,520 个</span>测试点上逐个位置检查 K 维：输出每边取 1、16、256，K 从 128 到 16,639，四种内存布局、两种分组方式，每条精度路径都跑。它专门用来抓只在特定 K 长度下触发的缺陷。</span></li>
+        <li><span class="en">On the same H200, upgrading only cuBLAS to 13.4.3.11 took the wrong matrix products from 18 to 0.</span><span class="zh">同一块 H200 只把 cuBLAS 升级到 13.4.3.11，算错的矩阵乘从 <span class="nw">18 例</span>降为 0。</span></li>
+      </ul>
+    </div>
+    <div class="feature-vis">
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">Two detection methods each find this defect</span><span class="zh">两种检测手段都能发现这个缺陷</span></span>
+        </div>
+        <ul class="vlist">
+          <li><span class="en"><b>Matrix-multiply coverage</b> (<code>matmul_coverage</code>): across output shapes, K values, memory layouts and precision paths, checks systematically that every index of K takes part in the sum. It is part of the quick profile and flagged this defect in a default install on B300, B200 and H200.</span><span class="zh"><b class="nw">矩阵乘覆盖检查</b>（<code>matmul_coverage</code>）：在多种输出形状、K 值、内存布局和精度路径上，系统地检查 K 维的每一项是否都参与求和。quick profile 就包含这一步，在 B300、B200、H200 的默认安装下都报出了这个缺陷。</span></li>
+          <li><span class="en"><b>Random soak</b>: random shapes and data, each result compared with its exact answer. A full-precision random soak catches the same defect: on one B300, 1 of <span class="nw">2,030 rounds</span> computed wrong (zero-sum data, BF16, shape 1×80×4609×1024), and it reproduced afterwards on several B300 GPUs and on B200.</span><span class="zh"><b class="nw">随机 soak</b>：随机形状、随机数据，和精确答案逐个比对。全精度随机 soak 同样能抓到这个缺陷：一张 B300 上 <span class="nw">2,030 轮</span>中有 <span class="nw">1 轮</span>算错（零和数据、BF16，形状 1×80×4609×1024），之后在多张 B300、B200 上都复现。</span></li>
+        </ul>
+        <p class="vtext"><span class="en"><b>A library kernel, not the GPU:</b> only one column of that round was wrong and four repeats were bitwise identical; replaying the saved inputs gave the same wrong values on other B300 GPUs and with two cuBLAS versions. Aritheia filed it in class 3 (source not determined). Aritheia's two native probes (BF16 MMA and FP32 FMA) passed on every execution unit. Deep probes then narrowed it down: the same data computed without the matrix-multiply kernel was right; on the same GPU only the split-K kernel family used for one memory layout was wrong, and it lost exactly one term. So the arithmetic hardware was fine; the problem lies in a library kernel.</span><span class="zh"><b>怎么确认问题出在库里的 kernel，不是 GPU 坏了：</b>那一轮只有一列出错，四次重复按位相同；回放保存的输入，其它 B300 上、两个 cuBLAS 版本下错得完全一样。Aritheia 当时把它归入 class 3（来源未定）。Aritheia 自带的两个原生探针（BF16 MMA、FP32 FMA）在所有执行单元上都通过。随后用深度探针逐层排查：同样的数据不经矩阵乘 kernel 计算是对的；同一块 GPU 上，只有某一种内存布局所走的那一族 split-K kernel 出错，而且恰好少算一项。由此判定算术硬件正常，问题出在库里的 kernel。</span></p>
+      </div>
+
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">Time until the defect was reported · quick profile</span><span class="zh">报出缺陷的用时 · quick profile</span></span>
+          <span class="vsub"><span class="en">2026-11-28, after pip3 install torch</span><span class="zh">2026-11-28，pip3 install torch 之后</span></span>
+        </div>
+        <div class="bars">
+          <div class="bar-row" title="B300: 173 s, 10 of 10 wrong products traced to the cuBLAS defect">
+            <span class="bar-label">NVIDIA B300</span>
+            <span class="bar-track"><span class="bar-fill" style="width:100%"></span></span>
+            <span class="bar-val"><span class="nw">173 s</span> <small>· 10/10</small></span>
+          </div>
+          <div class="bar-row" title="B200: 143 s, 8 of 8 wrong products traced to the cuBLAS defect">
+            <span class="bar-label">NVIDIA B200</span>
+            <span class="bar-track"><span class="bar-fill" style="width:82.7%"></span></span>
+            <span class="bar-val"><span class="nw">143 s</span> <small>· 8/8</small></span>
+          </div>
+          <div class="bar-row" title="H200: 154 s, 18 of 18 wrong products traced to the cuBLAS defect">
+            <span class="bar-label">NVIDIA H200</span>
+            <span class="bar-track"><span class="bar-fill" style="width:89%"></span></span>
+            <span class="bar-val"><span class="nw">154 s</span> <small>· 18/18</small></span>
+          </div>
+        </div>
+        <p class="vnote"><span class="en">Every wrong matrix product was traced to this cuBLAS defect: 10 of 10 on B300, 8 of 8 on B200, 18 of 18 on H200 (exit 3). Both native probes pass on every execution unit of all three GPUs; the problem lies in a library kernel.</span><span class="zh">查出的算错矩阵乘全部归因到这一 cuBLAS 缺陷：B300 10/10，B200 8/8，H200 18/18（exit code 3）。三块 GPU 上，两个原生探针在所有执行单元上全部通过，问题出在库里的 kernel。</span></p>
+        <div class="fix-strip">
+          <div class="codechip"><code class="wrapok"><span class="nw">pip install --no-deps</span> <span class="nw">nvidia-cublas==13.4.3.11</span></code>
+          <button class="copyicon" type="button" data-copy="pip install --no-deps nvidia-cublas==13.4.3.11"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+        </div>
+      </div>
+
+      <div class="vcard">
+        <div class="vhead"><span class="vtitle"><span class="en">cuBLAS <span class="nw">CUB-6580689</span>: fix release timeline</span><span class="zh">cuBLAS <span class="nw">CUB-6580689</span>：修复的发布时间线</span></span></div>
+        <ol class="tl">
+          <li><time>2026-09-10</time><span><span class="en">First public report: the appendix of arXiv:2609.11356 records the defect</span><span class="zh">首次公开记录：arXiv:2609.11356 附录报告了这一缺陷</span></span></li>
+          <li class="fix"><time>2026-10-27</time><span><span class="en">cuBLAS 13.6.3 released with the fix</span><span class="zh">cuBLAS 13.6.3 发布修复</span></span></li>
+          <li class="fix"><time>2026-10-28</time><span><span class="en">cuBLAS 13.4.3 released with the fix; PyTorch 2.15.0, released the same day, bundles 13.4.1.3</span><span class="zh">cuBLAS 13.4.3 发布修复；同日发布的 PyTorch 2.15.0 自带 13.4.1.3</span></span></li>
+          <li class="fix"><time>2026-10-30</time><span><span class="en">cuBLAS 13.1.2 released with the fix</span><span class="zh">cuBLAS 13.1.2 发布修复</span></span></li>
+          <li class="fix"><time>2026-11-11</time><span><span class="en">PyTorch merges the cuBLAS upgrade for the next release (2.16.0)</span><span class="zh">PyTorch 合并 cuBLAS 升级，排入下一版本 2.16.0</span></span></li>
+          <li class="now"><time>2026-11-28</time><span><span class="en">A default install gets 13.4.1.3; Aritheia identifies the defect in 143–<span class="nw">173 s</span></span><span class="zh">默认安装得到的是 13.4.1.3；Aritheia 在 143–<span class="nw">173 秒</span>内查出</span></span></li>
+          <li class="est"><time>2026-12-22</time><span><span class="en">PyTorch's published release schedule puts 2.16.0 on this date; a default install will then carry the fixed cuBLAS</span><span class="zh">按 PyTorch 公布的发布计划，2.16.0 于这一天发布，默认安装将随之带上修复后的 cuBLAS</span></span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Scenario 2: Accepting Hardware ============ -->
+<section class="sec alt" id="accept">
+  <div class="wrap">
+    <div class="feature rev">
+      <div class="feature-text">
+        <h2><span class="en">Accepting hardware</span><span class="zh">验收硬件</span></h2>
+        <p class="lead2"><span class="en">An accelerator can pass ordinary FP32 and FP64 tests and still compute wrong in the low-precision tensor-core modes that training and inference use.</span><span class="zh">加速器可能通过常规的 FP32 和 FP64 测试，却在训练与推理实际使用的低精度 Tensor Core 模式下静默算错。</span></p>
+        <ul>
+          <li><span class="en">A few minutes per accelerator, covering BF16, FP16, TF32, INT8 and device-memory round trips.</span><span class="zh">每个加速器只需几分钟，覆盖 BF16、FP16、TF32、INT8，并核对 <span class="nw">128 MiB</span> 显存往返。</span></li>
+          <li><span class="en">Two native probes execute BF16 tensor-core MMA and FP32 FMA instructions directly on the chip, operating directly on registers and bypassing device memory, and record coverage by logical SM.</span><span class="zh">两个原生探针在芯片上直接执行 BF16 Tensor Core MMA 与 FP32 FMA 指令，在寄存器上运算、跳过显存，按逻辑 SM 记录覆盖与异常。</span></li>
+          <li><span class="en">Every failing round is saved and replays offline without the accelerator present, ready to hand to a vendor or data-centre operator.</span><span class="zh">每次失败完整保存，无需原加速器在场即可离线回放复核，可以直接提供给供应商或机房查验。</span></li>
+          <li><span class="en">One run returns both the check results and performance data: peak throughput on every precision path, with power, temperature and throughput per watt on NVIDIA GPUs. On B300 (<span class="nw">1,100 W</span> power limit) the measured peaks are <span class="nw">1,780 TFLOP/s</span> in BF16 and <span class="nw">8,040 TFLOP/s</span> in FP4; readings for each GPU are in the <a href="details.html#peak" target="_blank" rel="noopener">technical details</a>.</span><span class="zh">一次运行，同时给出数值检查结果和性能数据：每条精度路径的峰值吞吐，NVIDIA GPU 上附带功耗、温度和每瓦吞吐。在 B300（功耗上限 <span class="nw">1,100 W</span>）上，BF16 实测峰值为 <span class="nw">1,780 TFLOP/s</span>，FP4 为 <span class="nw">8,040 TFLOP/s</span>；各 GPU 的完整读数见<a href="details.html#peak" target="_blank" rel="noopener">技术文档</a>。</span></li>
+          <li><span class="en">It can also check a fully loaded accelerator: keep your own training job or stress test running and let Aritheia verify results bit for bit at the same time. In our test, an RTX series GPU at 100% utilisation and its power limit under a background load completed the quick profile normally, in about twice the idle time, while the background job kept running.</span><span class="zh">也可以在加速器满载时检查：一边运行你自己的训练任务或压力测试，一边用 Aritheia 逐位核对结果。实测中，一张 RTX series GPU 在后台负载下利用率 100%、功耗达到上限，quick profile 照常完成，用时约为空闲时的两倍，后台任务全程正常运行。</span></li>
+        </ul>
+      </div>
+      <div class="feature-vis">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">Two classes of hardware fault (Case 1 &amp; Case 2)</span><span class="zh">两类硬件故障（Case 1 与 Case 2）</span></span>
+          <span class="vsub"><span class="en">Found in a training cluster · BioAgent-DF, Appendix A</span><span class="zh">在训练集群中发现 · BioAgent-DF 论文附录 A</span></span>
+        </div>
+        <div class="cases2">
+          <div class="casecard">
+            <span class="ct">CASE 1</span>
+            <h3><span class="en">Size-dependent</span><span class="zh">尺寸依赖型</span></h3>
+            <div class="big">5/8<small><span class="en">large-integer calls wrong</span><span class="zh">大整数调用出错（<span class="nw">8 次</span>中 <span class="nw">5 次</span>）</span></small></div>
+            <dl>
+              <dt><span class="en">Small calls</span><span class="zh">小尺寸调用</span></dt>
+              <dd><span class="en">Small-gradient and small-integer calls: 0 of 8 wrong; 288 more small calls through the same SM all passed.</span><span class="zh">小梯度、小整数调用各 <span class="nw">8 次</span>中 <span class="nw">0 次</span>出错；另有 <span class="nw">288 次</span>经过同一 SM 的小尺寸调用全部正确。</span></dd>
+              <dt><span class="en">Outside strict error bound</span><span class="zh">超出严格误差界的元素</span></dt>
+              <dd class="tnum">3,529–3,618</dd>
+              <dt><span class="en">Downstream impact</span><span class="zh">对下游结果的影响</span></dt>
+              <dd><span class="en">PBMC single-cell neighbours changed in 8 of 10 captures.</span><span class="zh">PBMC 单细胞近邻：<span class="nw">10 次</span>采集中有 <span class="nw">8 次</span>换了近邻。</span></dd>
+            </dl>
+          </div>
+          <div class="casecard">
+            <span class="ct">CASE 2</span>
+            <h3><span class="en">Expanded trigger</span><span class="zh">触发范围扩展型</span></h3>
+            <div class="big">8/8<small><span class="en">wrong in each of three shapes</span><span class="zh">三种形状各 <span class="nw">8 次</span>调用全部出错</span></small></div>
+            <dl>
+              <dt><span class="en">Shapes</span><span class="zh">形状覆盖</span></dt>
+              <dd><span class="en">Every shape tested went wrong.</span><span class="zh">受测的每一种形状全部出错。</span></dd>
+              <dt><span class="en">Outside strict error bound</span><span class="zh">超出严格误差界的元素</span></dt>
+              <dd class="tnum">11,944–12,255</dd>
+              <dt><span class="en">Downstream impact</span><span class="zh">对下游结果的影响</span></dt>
+              <dd><span class="en">SciFact retrieved different papers in <span class="nw">3 outputs</span>; PBMC neighbours changed in 4 of 10.</span><span class="zh">SciFact：<span class="nw">3 个</span>输出检索到了不同的文献；PBMC：<span class="nw">10 次</span>中有 <span class="nw">4 次</span>换了近邻。</span></dd>
+            </dl>
+          </div>
+        </div>
+        <p class="cases-foot"><span class="en"><b>Why aggregate metrics miss it:</b> healthy, matched and repeated reference controls had 0 elements outside the bound. On the faulty runs, the 2,638 votes, Recall@5 and nDCG@10 stayed the same while the cells and retrieved papers underneath changed.</span><span class="zh"><b class="nw">为什么常规评测指标看不出来：</b>健康、匹配和重复参考对照的超界元素都是 0。出错的运行里，<span class="nw">2,638 个</span>投票结果以及 Recall@5、nDCG@10 都没有变，参与计算的细胞和检索到的文献却变了。</span></p>
+      </div>
+    </div>
+
+    <!-- Hardware Localisation Visual + RTX series Empirical Notes -->
+    <div class="hw-loc-grid">
+      <div class="sm-card" aria-label="Logical SM coverage and fault localisation">
+        <div class="vhead" style="margin-bottom:2px">
+          <span class="vtitle"><span class="en">Execution-unit localisation · logical SM map</span><span class="zh">执行单元级定位 · 逻辑 SM 分布示意</span></span>
+          <span class="vsub"><span class="en">BF16 MMA fails · FP32 FMA = 0</span><span class="zh">BF16 MMA 异常 · FP32 FMA 全过</span></span>
+        </div>
+        <div class="sm-matrix" role="img" aria-label="Logical SM grid showing mismatches isolated to one faulty SM while all other SMs pass">
+          <span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span>
+          <span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span>
+          <span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell fault"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span>
+          <span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span><span class="sm-cell"></span>
+        </div>
+        <div class="sm-legend">
+          <span><span class="en">Other logical SMs: 0 mismatches</span><span class="zh">其余逻辑 SM：0 不匹配</span></span>
+          <span class="f"><span class="en">Faulty SM: native BF16 MMA mismatches</span><span class="zh">损坏的 SM 单元：原生 BF16 MMA 不匹配</span></span>
+        </div>
+        <div class="sm-readout">
+          <div><small><span class="en">Exact expected</span><span class="zh">正确值</span></small><strong>405760</strong></div>
+          <div><small><span class="en">Observed</span><span class="zh">实际返回</span></small><strong class="bad">405613.25</strong></div>
+          <div><small><span class="en">Target register shift</span><span class="zh">目标寄存器迁移</span></small><strong><span class="nw">R4–R7</span> → <span class="nw">R8–R11</span> → <span class="nw">R12–R15</span></strong></div>
+        </div>
+      </div>
+
+      <div class="two-notes-stack">
+        <div>
+          <h3><span class="en">In the compute unit, not in memory</span><span class="zh">错在计算单元，不在显存</span></h3>
+          <p><span class="en">ECC checks stored data, not whether the compute unit got the arithmetic right, so these errors raise no ECC error. Operating directly on registers and bypassing device memory still reproduces them: the paper's native experiment does so, and Aritheia's native probe also detects the faulty SM. The same BF16 inputs computed in FP32 come out right. In the same compiled kernel and destination registers, three BF16 MMA comparisons gave 38, 24 and 54 mismatches while the paired FP32 FMA gave 0. For an exact input whose right answer is 405760, the GPU returned 405613.25, which rounding cannot explain. Moving the destination registers from R4–R7 to R8–R11 and R12–R15 moved the anomaly with the output slot.</span><span class="zh">ECC 只校验存储的数据，不检查计算单元的运算结果，因此这类错误不会触发 ECC 报错。直接在寄存器上运算、跳过显存，错误照样复现：论文的原生实验如此，Aritheia 的原生探针也能探测到损坏的 SM 单元。同样的 BF16 输入改用 FP32 计算，结果正确。同一个编译好的 kernel、同一组目标寄存器上，三次 BF16 MMA 比较分别有 38、24、<span class="nw">54 个</span>不匹配，配对的 FP32 FMA 都是 0。精确输入的正确结果是 405760，实测返回 405613.25，普通舍入无法解释。把目标寄存器从 R4–R7 换到 R8–R11、R12–R15，异常随输出槽位移动。</span></p>
+        </div>
+        <div>
+          <h3><span class="en">Controls in the paper</span><span class="zh">论文里的对照</span></h3>
+          <p><span class="en">The captures ran at the manufacturer-default configuration and default power limits, with references measured before, during and after each round; deterministic settings do not remove the anomalies. With inputs whose rows and columns are not multiples of each other, 103 of 108 candidate calls failed and all 81 controls passed. Moving the target SM's work to FP32 FFMA let a small Transformer finish training in 3 of 3 runs; the original path, and the same change on another SM, finished 0 of 3. Source: BioAgent-DF, Appendix A.</span><span class="zh">采集都在出厂默认配置和默认功耗上限下进行，每轮采集前、中、后都测了参考；开启确定性设置也消除不了这些异常。换成行与行、列与列都不成比例的输入，<span class="nw">108 次</span>候选调用中 <span class="nw">103 次</span>出错，<span class="nw">81 次</span>对照全部通过。把目标 SM 上的这部分计算改由 FP32 FFMA 完成，小型 Transformer 训练 <span class="nw">3 次</span>全部完成；原路径，以及在其他 SM 上做同样改动，都是 <span class="nw">0 次</span>完成。出处：BioAgent-DF 论文附录 A。</span></p>
+        </div>
+        <div>
+          <h3><span class="en">An example: one RTX series GPU</span><span class="zh">以一块 RTX series GPU 为例</span></h3>
+          <p><span class="en">The native probe detects the faulty SM: BF16 MMA shows mismatches while the paired FP32 FMA passes. Current quick profile (2026-11-28): 190 of 801 soak rounds failed, all classed as hardware. INT8 fails too: 26 of <span class="nw">703 rounds</span> in a one-minute INT8 run; one shape repeated 40 times was right every time, and random shapes set it off. FP32 (TF32 off) and FP64 have been correct in every measurement.</span><span class="zh">原生探针探测到损坏的 SM 单元：BF16 MMA 出现不匹配，配对的 FP32 FMA 正常。当前版本的 quick profile（2026-11-28）：soak <span class="nw">801 轮</span>中 <span class="nw">190 轮</span>出错，全部归为硬件。INT8 也会出错：<span class="nw">1 分钟</span> INT8 soak <span class="nw">703 轮</span>中 <span class="nw">26 轮</span>出错；同一形状重复 <span class="nw">40 次</span>全部正确，换成随机形状才触发。FP32（关闭 TF32）和 FP64 在各次测量中都正确。</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Self-repair (private beta) -->
+    <div class="feature-vis" id="repair" style="margin-top:28px">
+      <div class="vhead">
+        <span class="vtitle"><span class="en">Self-repair after a hardware fault · private beta</span><span class="zh">硬件故障后的自修复 · 内测</span></span>
+        <span class="vsub"><span class="en">the same faulty RTX series GPU · 36 calls on new inputs</span><span class="zh">同一块故障 RTX series GPU · 新输入 <span class="nw">36 次</span>调用</span></span>
+      </div>
+      <div class="cases2">
+        <div class="casecard">
+          <span class="ct"><span class="en">BEFORE</span><span class="zh">修复前</span></span>
+          <h3><span class="en">Original path</span><span class="zh">原路径</span></h3>
+          <div class="big">14/36<small><span class="en">matrix products wrong</span><span class="zh">矩阵乘出错（<span class="nw">36 次</span>中 <span class="nw">14 次</span>）</span></small></div>
+          <dl>
+            <dt><span class="en">Where the errors come from</span><span class="zh">错误来源</span></dt>
+            <dd><span class="en">Every wrong element traces to one execution unit (SM); the largest error is about 1.5×10<sup>30</sup>.</span><span class="zh">每个出错元素都来自同一个执行单元（SM），最大误差约 1.5×10<sup>30</sup>。</span></dd>
+            <dt><span class="en">Control</span><span class="zh">对照</span></dt>
+            <dd><span class="en">Masking a healthy neighbouring SM instead changes nothing: 22 of 36 still wrong.</span><span class="zh">改为屏蔽相邻的正常 SM，没有效果：<span class="nw">36 次</span>中仍有 <span class="nw">22 次</span>出错。</span></dd>
+          </dl>
+        </div>
+        <div class="casecard">
+          <span class="ct"><span class="en">AFTER</span><span class="zh">修复后</span></span>
+          <h3><span class="en">Faulty SM masked</span><span class="zh">屏蔽故障 SM</span></h3>
+          <div class="big" style="color:var(--good)">0/36<small><span class="en">matrix products wrong</span><span class="zh">矩阵乘出错（<span class="nw">36 次</span>中 <span class="nw">0 次</span>）</span></small></div>
+          <dl>
+            <dt><span class="en">Result</span><span class="zh">结果</span></dt>
+            <dd><span class="en">No numerical errors after the repair: every element matches its exact answer bit for bit.</span><span class="zh">修复后没有数值错误：所有元素与精确答案逐位一致。</span></dd>
+          </dl>
+        </div>
+      </div>
+      <p class="cases-foot"><span class="en"><b>From detection to repair, automatically:</b> Aritheia locates the faulty execution unit, masks it, and verifies the result against exact answers before the GPU goes back to work. Self-repair is in private beta (<a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta" class="nw">request beta access →</a>) and is not part of this public release.</span><span class="zh"><b class="nw">从检测到修复，全程自动：</b>Aritheia 定位出故障的执行单元，把它屏蔽掉，再用精确答案逐位验证，确认无误后才让这块 GPU 回到工作中。自修复目前在内测（<a href="mailto:levi@aritheia.com?subject=Aritheia%20Private%20Beta" data-mail="beta" class="nw">申请内测 →</a>），未包含在当前公开版本中。</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Scenario 3: Porting Operators ============ -->
+<section class="sec" id="migrate">
+  <div class="wrap feature">
+    <div class="feature-text">
+      <h2><span class="en">Checking ported operators</span><span class="zh">验证迁移后的算子</span></h2>
+      <p class="lead2"><span class="en">On a new accelerator the default precision, vendor kernels and compiler lowerings all change at once. Small unit-test shapes pass; production matrix dimensions may silently drop precision or miscompute. Aritheia checks each operator's results on the new chip and shows which shapes and precision paths go wrong.</span><span class="zh">换了新芯片，默认精度策略、厂商 kernel 和编译器的 lowering 规则都会跟着变。小规模单测能过，换成真实业务尺寸可能就不对了。Aritheia 在新芯片上逐个核对算子的结果，指出在哪些形状和精度路径上算错。</span></p>
+      <ul>
+        <li><span class="en">Plug in your own operators with <code>--plugin</code>: one Python file gets the same sweep, attribution, shrinking and offline replay as built-in ops.</span><span class="zh">用 <code>--plugin</code> 接入自己的算子：一个 Python 文件，即可走完与内置算子相同的扫描、归因、收缩与离线回放。</span></li>
+        <li><span class="en">The same applies while you design or optimise an operator: every version of the kernel is swept across shapes and precision paths against exact answers, so a rewrite that is faster but wrong at one block size or contraction length is caught before it ships.</span><span class="zh">设计新算子或优化已有 kernel 时同样适用：每改一版，都按形状和精度路径对照精确答案扫描一遍；优化后的版本即使只在个别分块大小或 K 长度下算错，也能在上线前查出。</span></li>
+        <li><span class="en">Every shape and value comes from a general rule: boundary sizes (tile multiples ±1, small primes), powers of two and their neighbours, integer-type limits, log-spaced magnitudes and seeded random shapes.</span><span class="zh">所有形状和取值都按通用规则生成：边界尺寸（分块大小的倍数 ±1、小素数等）、2 的幂及相邻值、各整数类型的上下限、按对数分布的幅度，以及带 seed 的随机形状。</span></li>
+        <li><span class="en">Shrinks a failure to a minimal failing shape and writes the trigger out as a rule.</span><span class="zh">出错后自动收缩到最小失败形状，并把触发条件归纳成一条可读规则。</span></li>
+        <li><span class="en">Runs across PyTorch, JAX and MLX on any device PyTorch can name, Google TPU included.</span><span class="zh">支持 PyTorch、JAX 和 MLX，PyTorch 能识别的设备均可运行，包括 Google TPU。</span></li>
+      </ul>
+    </div>
+    <div class="feature-vis">
+      <div class="codewin">
+        <div class="codewin-bar">
+          <span>my_ops.py</span>
+          <button class="copyicon en" type="button" data-copy="# my_ops.py&#10;import aritheia&#10;from aritheia.operators import Operator, Axes, Case&#10;import my_kernels  # the kernel under test, e.g. a GEMM you ported or optimised&#10;&#10;def make(p, rng):  # ±1 inputs: one exact integer answer&#10;    a = rng.choice([-1, 1], (p[&quot;m&quot;], p[&quot;k&quot;]))&#10;    b = rng.choice([-1, 1], (p[&quot;k&quot;], p[&quot;n&quot;]))&#10;    return Case((a.astype(&quot;float32&quot;), b.astype(&quot;float32&quot;)),&#10;                (a @ b,))&#10;&#10;aritheia.register_operator(Operator(&#10;    name=&quot;my_gemm&quot;, make=make,&#10;    torch=lambda p, ctx: my_kernels.gemm,&#10;    shapes=Axes(numeric={&quot;m&quot;: (1, 4096),&#10;                         &quot;k&quot;: (1, 128),&#10;                         &quot;n&quot;: (1, 4096)}),&#10;    dtypes=(&quot;fp32&quot;, &quot;bf16&quot;, &quot;fp16&quot;)))"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+          <button class="copyicon zh" type="button" data-copy="# my_ops.py&#10;import aritheia&#10;from aritheia.operators import Operator, Axes, Case&#10;import my_kernels  # 要检查的 kernel，例如你移植或优化过的矩阵乘&#10;&#10;def make(p, rng):  # 输入取 ±1，答案是唯一的精确整数&#10;    a = rng.choice([-1, 1], (p[&quot;m&quot;], p[&quot;k&quot;]))&#10;    b = rng.choice([-1, 1], (p[&quot;k&quot;], p[&quot;n&quot;]))&#10;    return Case((a.astype(&quot;float32&quot;), b.astype(&quot;float32&quot;)),&#10;                (a @ b,))&#10;&#10;aritheia.register_operator(Operator(&#10;    name=&quot;my_gemm&quot;, make=make,&#10;    torch=lambda p, ctx: my_kernels.gemm,&#10;    shapes=Axes(numeric={&quot;m&quot;: (1, 4096),&#10;                         &quot;k&quot;: (1, 128),&#10;                         &quot;n&quot;: (1, 4096)}),&#10;    dtypes=(&quot;fp32&quot;, &quot;bf16&quot;, &quot;fp16&quot;)))"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+        </div>
+<pre class="code"><span class="c"># my_ops.py</span>
+<span class="k">import</span> aritheia
+<span class="k">from</span> aritheia.operators <span class="k">import</span> Operator, Axes, Case
+<span class="k">import</span> my_kernels  <span class="c"># <span class="en">the kernel under test, e.g. a GEMM you ported or optimised</span><span class="zh">要检查的 kernel，例如你移植或优化过的矩阵乘</span></span>
+
+<span class="k">def</span> make(p, rng):  <span class="c"># <span class="en">±1 inputs: one exact integer answer</span><span class="zh">输入取 ±1，答案是唯一的精确整数</span></span>
+    a = rng.choice([-1, 1], (p[<span class="s">"m"</span>], p[<span class="s">"k"</span>]))
+    b = rng.choice([-1, 1], (p[<span class="s">"k"</span>], p[<span class="s">"n"</span>]))
+    <span class="k">return</span> Case((a.astype(<span class="s">"float32"</span>), b.astype(<span class="s">"float32"</span>)),
+                (a @ b,))
+
+aritheia.register_operator(Operator(
+    name=<span class="s">"my_gemm"</span>, make=make,
+    torch=<span class="k">lambda</span> p, ctx: my_kernels.gemm,
+    shapes=Axes(numeric={<span class="s">"m"</span>: (1, 4096),
+                         <span class="s">"k"</span>: (1, 128),
+                         <span class="s">"n"</span>: (1, 4096)}),
+    dtypes=(<span class="s">"fp32"</span>, <span class="s">"bf16"</span>, <span class="s">"fp16"</span>)))</pre>
+        <div class="codewin-bar">
+          <span>shell</span>
+          <button class="copyicon" type="button" data-copy="aritheia ops --plugin my_ops.py --device tpu"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+        </div>
+<pre class="code">aritheia ops --plugin my_ops.py --device tpu</pre>
+      </div>
+
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">FP32 matrix product · from Apple silicon to Google TPU</span><span class="zh">FP32 矩阵乘 · 从 Apple silicon 迁移到 Google TPU</span></span>
+          <span class="vsub"><span class="en">significant bits kept in multiplies on Google TPU</span><span class="zh">Google TPU 上乘法实际保留的有效位数</span></span>
+        </div>
+        <div class="bit-rows" role="img" aria-label="24 significant bits kept on small matrices versus 8 bits kept and 16 dropped on large matrices by default on Google TPU">
+          <div class="bit-row">
+            <div class="bit-meta">
+              <strong><span class="en">Small matrix (or precision = "highest")</span><span class="zh">小矩阵（或设为 "highest"）</span></strong>
+              <span>24 / <span class="nw">24 bits</span></span>
+            </div>
+            <div class="bit-grid">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+          <div class="bit-row">
+            <div class="bit-meta">
+              <strong><span class="en">Large matrix (Google TPU default)</span><span class="zh">大矩阵（Google TPU 默认设置）</span></strong>
+              <span class="warn"><span class="en">8 / <span class="nw">24 bits</span> (BF16 multiply)</span><span class="zh">8 / <span class="nw">24 位</span>（按 BF16 相乘）</span></span>
+            </div>
+            <div class="bit-grid trunc">
+              <i class="kept"></i><i class="kept"></i><i class="kept"></i><i class="kept"></i><i class="kept"></i><i class="kept"></i><i class="kept"></i><i class="kept"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i><i class="lost"></i>
+            </div>
+          </div>
+          <div class="bit-scale"><span>bit 1</span><span>bit 8 (BF16)</span><span>bit 24 (FP32)</span></div>
+        </div>
+        <p class="vnote"><span class="en">Google TPU's default setting (<code>'medium'</code>), not a defect. Setting <code class="wrapok">torch.<wbr>set_float32_matmul_precision('highest')</code> restores all <span class="nw">24 bits</span>.</span><span class="zh">这是 Google TPU 的默认设置（<code>'medium'</code>），不是缺陷。调用 <code class="wrapok">torch.<wbr>set_float32_matmul_precision('highest')</code> 可恢复完整的 <span class="nw">24 位</span>。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Scenario 4: Scientific Computing ============ -->
+<section class="sec alt" id="science">
+  <div class="wrap feature rev">
+    <div class="feature-text">
+      <h2><span class="en">Scientific computing</span><span class="zh">科学计算</span></h2>
+      <p class="lead2"><span class="en">Simulations and solvers choose double precision on purpose, yet a silently degraded result still carries a <code>float64</code> type, so nothing looks wrong.</span><span class="zh">仿真和求解器特意选用双精度，而静默降精度的结果照样带着 <code>float64</code> 类型，表面上看不出任何异常。</span></p>
+      <ul>
+        <li><span class="en">Measures how many bits each path really keeps against the data type it declares.</span><span class="zh">实测每条计算路径保留的有效位数，与声明的数据类型逐一对照。</span></li>
+        <li><span class="en">Checks exponent range, overflow behaviour and mixed-magnitude sums where small terms can vanish.</span><span class="zh">检查指数范围、溢出行为，以及大小项混合求和中小项是否被静默丢弃。</span></li>
+        <li><span class="en">Checks division, square root, exp, log, sin, cos, tanh, erf and softmax against derived error bounds.</span><span class="zh">检查除法、开方、exp、log、sin、cos、tanh、erf 与 softmax，对照推导出的误差界。</span></li>
+        <li><span class="en">Covers linear solves, LU, Cholesky, QR, eigenvalues, SVD and FFT in both FP32 and FP64.</span><span class="zh">覆盖线性方程组、LU、Cholesky、QR、特征值、SVD 与 FFT，FP32 和 FP64 都查。</span></li>
+      </ul>
+    </div>
+    <div class="feature-vis">
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">float64 dot product &amp; range · Google TPU</span><span class="zh">float64 点积与量程 · Google TPU</span></span>
+          <span class="vsub"><span class="nw"><a href="https://github.com/openxla/xla/issues/54232" target="_blank" rel="noopener">xla#54232</a></span> · <span class="nw"><a href="https://github.com/jax-ml/jax/issues/43000" target="_blank" rel="noopener">jax#43000</a></span></span>
+        </div>
+        <dl class="vs-grid">
+          <div class="vs-cell">
+            <dt><span class="en">All-positive dot (2<sup>24</sup>+1 terms)</span><span class="zh">全正数点积（2<sup>24</sup>+1 项）</span></dt>
+            <dd><code>1 + 2^24 × 2^-42</code></dd>
+          </div>
+          <div class="vs-cell">
+            <dt><span class="en">Expected (float64)</span><span class="zh">正确值（float64）</span></dt>
+            <dd>1.0000038</dd>
+          </div>
+          <div class="vs-cell">
+            <dt><span class="en">Got (matmul)</span><span class="zh">实际返回（矩阵乘）</span></dt>
+            <dd class="bad">1.0</dd>
+          </div>
+        </dl>
+        <p class="vnote"><span class="status info"><span class="en"><span class="nw">Reported 2026-11-30&nbsp;·</span> <span class="nw">with verified fix</span></span><span class="zh"><span class="nw">2026-11-30 提交 issue&nbsp;·</span> <span class="nw">并附修复方案</span></span></span><span class="en"> · Elementwise multiply-and-sum on the same TPU is exact; <code>float64</code> is a <code>float32</code> pair (~49 bits, max 3.4×10<sup>38</sup>; <code>1e20 * 1e20</code> returns <code>NaN</code>) while <code>finfo</code> still reports binary64.</span><span class="zh"> · 同一台 TPU 上逐元素相乘再求和结果精确；底层 <code>float64</code> 实为一对 <code>float32</code>（约 <span class="nw">49 位</span>，上限 3.4×10<sup>38</sup>，<code>1e20 * 1e20</code> 返回 <code>NaN</code>），而 <code>finfo</code> 仍报告 binary64。</span></p>
+      </div>
+
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">float64 convolution · MLX on Apple silicon</span><span class="zh">float64 卷积 · Apple silicon 上的 MLX</span></span>
+          <span class="vsub"><a href="https://github.com/ml-explore/mlx/issues/4988" target="_blank" rel="noopener">mlx#4988</a></span>
+        </div>
+        <dl class="vs-grid">
+          <div class="vs-cell">
+            <dt><span class="en">Computes</span><span class="zh">计算表达式</span></dt>
+            <dd><code>(1 + 2^-30) - 1</code></dd>
+          </div>
+          <div class="vs-cell">
+            <dt><span class="en">Expected (float64)</span><span class="zh">正确值（float64）</span></dt>
+            <dd>9.3e-10</dd>
+          </div>
+          <div class="vs-cell">
+            <dt><span class="en">Got (dtype=float64)</span><span class="zh">实际返回（标为 float64）</span></dt>
+            <dd class="bad">0.0</dd>
+          </div>
+        </dl>
+        <p class="vnote"><span class="status info"><span class="en">Reported 2026-11-28, labelled a bug by Apple's MLX team</span><span class="zh"><span class="nw">2026-11-28 提交 issue，</span><span class="nw">Apple MLX 团队</span><span class="nw">已标记为 bug</span></span></span><span class="en"> · With dilation or groups it raises an unsupported-type error instead.</span><span class="zh"> · 带 dilation 或分组时则直接报不支持该类型。</span></p>
+      </div>
+
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">exp · MLX on Apple silicon · largest error in ulp</span><span class="zh">exp · Apple silicon 上的 MLX · 最大误差（最小单位）</span></span>
+          <span class="vsub"><a href="https://github.com/ml-explore/mlx/pull/4987" target="_blank" rel="noopener">mlx#4987</a></span>
+        </div>
+        <div class="bars">
+          <div class="bar-row" title="63.52 ulp">
+            <span class="bar-label"><span class="en">Before fix</span><span class="zh">修复前</span></span>
+            <span class="bar-track"><span class="bar-fill bad" style="width:100%"></span></span>
+            <span class="bar-val">63.52 <small>ulp</small></span>
+          </div>
+          <div class="bar-row" title="1.10 ulp">
+            <span class="bar-label"><span class="en">After fix</span><span class="zh">修复后</span></span>
+            <span class="bar-track"><span class="bar-fill good" style="width:1.8%"></span></span>
+            <span class="bar-val">1.10 <small>ulp</small></span>
+          </div>
+        </div>
+        <p class="vnote"><span class="status good"><span class="en">Our fix was merged on 2026-11-28</span><span class="zh"><span class="nw">我们的修复</span><span class="nw">已于 2026-11-28 合并</span></span></span><span class="en"> · sigmoid takes the same path.</span><span class="zh"> · sigmoid 走同一路径。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Pre-Launch Findings Ledger ============ -->
+<section class="sec" id="found">
+  <div class="wrap">
+    <div class="sec-head" style="margin-bottom:24px">
+      <h2><span class="en">28 November 2026: a run before the public release</span><span class="zh">2026 年 11 月 28 日，公开版本前的一次运行</span></h2>
+      <p><span class="en">Each finding from our pre-launch runs was checked against public records: vendor-published defects and platform defaults are cited with remedies, hardware faults link to published evidence, and new compiler and framework issues on Google TPU and Apple silicon have been reported or fixed upstream.</span><span class="zh">上线前各平台实测查出的结果，均已逐条核对公开记录：厂商已公开的缺陷与平台默认设置附有出处和处置办法，硬件故障对应已发表的实验记录，Google TPU 与 Apple silicon 上的编译器及框架新问题已向上游提交 issue 或合并修复。</span></p>
+    </div>
+
+    <div class="find-toolbar">
+      <div class="filter-bar" role="group" aria-label="Filter findings by platform">
+        <button class="fbtn is-on" type="button" data-filter-plat="all" aria-pressed="true"><span class="en">All</span><span class="zh">全部</span><span class="cnt">11</span></button>
+        <button class="fbtn" type="button" data-filter-plat="nvidia" aria-pressed="false">NVIDIA<span class="cnt">2</span></button>
+        <button class="fbtn" type="button" data-filter-plat="tpu" aria-pressed="false">Google TPU<span class="cnt">6</span></button>
+        <button class="fbtn" type="button" data-filter-plat="apple" aria-pressed="false">Apple silicon<span class="cnt">3</span></button>
+        <button class="fbtn" type="button" data-filter-plat="cpu" aria-pressed="false">CPU (JAX)<span class="cnt">2</span></button>
+      </div>
+    </div>
+
+    <div class="tablecard">
+      <table class="stack finds">
+        <thead><tr>
+          <th><span class="en">Problem</span><span class="zh">问题</span></th>
+          <th><span class="en">Platform</span><span class="zh">平台</span></th>
+          <th><span class="en">Status</span><span class="zh">状态</span></th>
+          <th><span class="en">Fixed on</span><span class="zh">修复日期</span></th>
+          <th><span class="en">Notes</span><span class="zh">备注</span></th>
+        </tr></thead>
+        <tbody>
+          <tr data-plat="nvidia">
+            <td><span class="en">Half-precision matrix products drop their last terms (cuBLAS). On B300, B200 and H200 a plain <code>pip3 install torch</code> installs an affected version.</span><span class="zh">半精度矩阵乘丢掉 K 维末尾几项（cuBLAS）。在 B300、B200、H200 上，直接 <code>pip3 install torch</code> 装到的版本就有这个问题。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台">NVIDIA</td>
+            <td data-en="Status" data-zh="状态"><span class="status warning"><span class="en"><span class="nw">Fixed;</span> <span class="nw">manual upgrade needed</span></span><span class="zh"><span class="nw">已修复，</span><span class="nw">默认安装</span><span class="nw">需手动升级</span></span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="d">2026-10-27</span> cuBLAS 13.6.3<br><span class="d">2026-10-28</span> cuBLAS 13.4.3<br><span class="d">2026-10-30</span> cuBLAS 13.1.2<br><span class="d">2026-11-11</span> <span class="en">PyTorch merged the upgrade, scheduled for 2.16.0</span><span class="zh">PyTorch 已合并升级，将随下一版本 2.16.0 发布</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注">
+              <span class="en">On record: NVIDIA <span class="nw">CUB-6580689</span>, PyTorch <span class="nw">#203481</span>. Manual upgrade for PyTorch 2.15.0:</span><span class="zh">已有公开记录：NVIDIA <span class="nw">CUB-6580689</span>，PyTorch <span class="nw">#203481</span>。默认 PyTorch 2.15.0 手动升级：</span>
+              <div class="cmdline-wrap codechip">
+                <code class="cmdline"><span class="nw">pip install --no-deps</span> <span class="nw">nvidia-cublas==13.4.3.11</span></code>
+                <button class="copyicon" type="button" data-copy="pip install --no-deps nvidia-cublas==13.4.3.11"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+              </div>
+            </td>
+          </tr>
+          <tr data-plat="nvidia">
+            <td><span class="en">A hardware-level silent numerical deviation in two classes, Case 1 (size-dependent) and Case 2 (expanded trigger). BF16, FP16, TF32 and INT8 paths go silently wrong while FP32 and FP64 stay correct. The error is in the compute unit, not in memory, so ECC does not report it; it localises to a specific execution unit.</span><span class="zh">硬件层面的静默数值偏差，分为 Case 1 尺寸依赖型和 Case 2 触发范围扩展型。BF16、FP16、TF32 和 INT8 路径静默算错，FP32 和 FP64 正确。错误发生在计算单元而非显存，ECC 不会报错；可定位到具体的执行单元。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台">NVIDIA <span class="nw">RTX series</span></td>
+            <td data-en="Status" data-zh="状态"><span class="status warning"><span class="en"><span class="nw">Hardware fault&nbsp;·</span> <span class="nw">repairable (beta)</span></span><span class="zh"><span class="nw">硬件故障&nbsp;·</span> <span class="nw">可屏蔽修复</span><span class="nw">（内测）</span></span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Not applicable (hardware). SM-masking repair is in private beta, not in this public release.</span><span class="zh">不适用（硬件故障）。通过屏蔽故障 SM 的硬件级修复正在内测，未包含在当前公开版本中。</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">Both hardware-fault cases are documented in Appendix A of our BioAgent-DF paper (<span class="nw">arXiv:2611.01527</span>).</span><span class="zh">两类硬件故障案例详见 BioAgent-DF 论文（<span class="nw">arXiv:2611.01527</span>）附录 A。</span></td>
+          </tr>
+          <tr data-plat="tpu">
+            <td><span class="en">Complex tanh returns 0 for real parts of about 43.67 to 44.36 (right answer: about 1). Complex tan returns 0 for imaginary parts 44.4 and 45, and NaN from 46 on (right answer: about i). Between 40 and the thresholds results already lose precision: in complex64, tanh(40) returns 0.9999964 and tan(44i) returns 0.9999895i (right answers: 1 and i); in complex128, tan is off by up to 1.3×10<sup>−4</sup>. PyTorch's TPU backend and JAX give the same values.</span><span class="zh">复数 tanh 在实部约 43.67–44.36 时返回 0（正确值约为 1）；复数 tan 在虚部为 44.4、45 时返回 0，46 起返回 NaN（正确值约为 i）。参数在 40 到阈值之间时已有精度损失：complex64 的 tanh(40) 返回 0.9999964、tan(44i) 返回 0.9999895i（正确值为 1 和 i）；complex128 的 tan 最大偏差 1.3×10<sup>−4</sup>。PyTorch 的 TPU 后端与 JAX 结果一致。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Google TPU</span></td>
+            <td data-en="Status" data-zh="状态"><span class="status critical"><span class="en">Still present</span><span class="zh">仍存在</span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Not fixed in any public release; still reproduces on <span class="d">2026-11-28</span></span><span class="zh">公开发布版本中尚未修复；<span class="d">2026-11-28</span> 仍可复现</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">The 0 and NaN at the thresholds are on record: <span class="nw">arXiv:2611.00624</span> (<span class="nw">2026-10-31</span>). The precision loss below the thresholds is our measurement and is not in the paper.</span><span class="zh">阈值处返回 0 或 NaN 已有公开记录：<span class="nw">arXiv:2611.00624</span>（<span class="nw">2026-10-31</span>）。阈值以下的精度损失来自我们的实测，论文未提及。</span></td>
+          </tr>
+          <tr data-plat="tpu">
+            <td><span class="en"><code>float64</code> matrix products and convolutions drop whole small terms when one product is much larger than the others: an all-positive dot product of <span class="nw">16,777,217</span> terms (right answer <code>1.0000038</code>) returns <code>1.0</code>, a relative error of 3.8×10<sup>−6</sup>. <code>complex128</code> matrix products lose the imaginary term and corrupt the real part as well, and <code>linalg.solve</code> returns 2.9×10<sup>−11</sup> for an exact <code>0</code> component. Elementwise multiply-and-sum on the same TPU is exact; PyTorch's TPU backend and JAX return identical values.</span><span class="zh"><code>float64</code> 矩阵乘与卷积在存在大项时会把小项整项丢掉：<span class="nw">16,777,217</span> 个正数的点积正确值为 <code>1.0000038</code>，实际返回 <code>1.0</code>（相对误差 3.8×10<sup>−6</sup>）。<code>complex128</code> 矩阵乘不仅丢失虚部小项还会带错实部，<code>linalg.solve</code> 把精确为 <code>0</code> 的分量算成 2.9×10<sup>−11</sup>。同一台 TPU 上逐元素相乘再求和完全精确；PyTorch 的 TPU 后端与 JAX 结果逐项一致。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Google TPU</span></td>
+            <td data-en="Status" data-zh="状态"><span class="status info"><span class="en"><span class="nw">Reported&nbsp;·</span> <span class="nw">with verified fix</span></span><span class="zh"><span class="nw">已提交&nbsp;·</span> <span class="nw">并附修复方案</span></span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Upstream fix pending; we provided a TPU-verified lowering fix and user workaround (<span class="d">2026-11-30</span>)</span><span class="zh">上游尚未合入；我们已提供经真机验证的修复方案与替代写法（<span class="d">2026-11-30</span>）</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">We filed the issue: <span class="nw"><a href="https://github.com/openxla/xla/issues/54232" target="_blank" rel="noopener">openxla/xla#54232</a></span>, with a bit-exact NumPy model and on-device fix verification (<a href="https://github.com/INTOSYN/tpu-float64-accuracy" target="_blank" rel="noopener">model and data</a>). Immediate fix: row-wise elementwise multiply and sum.</span><span class="zh">我们已提交 issue：<span class="nw"><a href="https://github.com/openxla/xla/issues/54232" target="_blank" rel="noopener">openxla/xla#54232</a></span>，附逐位一致的 NumPy 行为模型与真机修复验证（<a href="https://github.com/INTOSYN/tpu-float64-accuracy" target="_blank" rel="noopener">模型与数据</a>）。立即可用的替代写法：逐行相乘再求和。</span></td>
+          </tr>
+          <tr data-plat="tpu">
+            <td><span class="en">Arrays typed <code>float64</code> behave as a pair of <code>float32</code> values: about <span class="nw">49</span> significand bits and the <code>float32</code> exponent range (up to 3.4×10<sup>38</sup>), with arithmetic overflow returning <code>NaN</code> (<code>1e20 * 1e20</code> returns <code>NaN</code>) and <code>(6.626e-34)<sup>2</sup></code> underflowing to <code>0.0</code>, while <code>finfo(float64)</code> in both JAX and PyTorch still reports IEEE binary64 (1.8×10<sup>308</sup>, <span class="nw">52</span> mantissa bits).</span><span class="zh">标为 <code>float64</code> 的数组实际是一对 <code>float32</code>：有效位约 <span class="nw">49 位</span>，指数上限仅为 <code>float32</code> 的 3.4×10<sup>38</sup>，运算溢出返回 <code>NaN</code>（<code>1e20 * 1e20</code> 返回 <code>NaN</code>），<code>(6.626e-34)<sup>2</sup></code> 下溢为 <code>0.0</code>；而 JAX 与 PyTorch 的 <code>finfo(float64)</code> 仍报告 IEEE binary64（1.8×10<sup>308</sup>、<span class="nw">52 位</span>尾数）。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Google TPU</span></td>
+            <td data-en="Status" data-zh="状态"><span class="status info"><span class="en"><span class="nw">Reported&nbsp;·</span> <span class="nw">with fix proposal</span></span><span class="zh"><span class="nw">已提交&nbsp;·</span> <span class="nw">并附修复方案</span></span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Docs and <code>finfo</code> not updated yet; mitigation and API proposal provided (<span class="d">2026-11-30</span>)</span><span class="zh">文档与 <code>finfo</code> 尚未更新；已附接口改进与处理方案（<span class="d">2026-11-30</span>）</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">We filed the documentation and <code>finfo</code> issue: <span class="nw"><a href="https://github.com/jax-ml/jax/issues/43000" target="_blank" rel="noopener">jax-ml/jax#43000</a></span>. Run range-sensitive binary64 steps on the host CPU or rescale inputs.</span><span class="zh">我们已提交文档与 <code>finfo</code> 说明建议：<span class="nw"><a href="https://github.com/jax-ml/jax/issues/43000" target="_blank" rel="noopener">jax-ml/jax#43000</a></span>。对量程敏感的双精度计算请放在主机 CPU 或预先缩放数值。</span></td>
+          </tr>
+          <tr data-plat="tpu">
+            <td><span class="en">Large matrix products run at lower precision by default: 32-bit products multiply in BF16 (<span class="nw">8 significant bits</span>), and 16-bit products also keep only <span class="nw">8 significant bits</span>. Small products are unaffected, so small tests look fine.</span><span class="zh">大矩阵乘默认降低精度：<span class="nw">32 位</span>按 BF16 相乘（有效位数 <span class="nw">8 位</span>），<span class="nw">16 位</span>的有效位数也只有 <span class="nw">8 位</span>。小矩阵不受影响，因此小规模测试看不出来。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Google TPU</span></td>
+            <td data-en="Status" data-zh="状态"><span class="status neutral"><span class="en">Default setting</span><span class="zh">默认设置</span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Not applicable. Setting matmul precision to <code>"highest"</code> restores full 32-bit and (in JAX) 16-bit precision; <code>float64</code> is where no setting helps.</span><span class="zh">不适用。设为 <code>highest</code> 可恢复 <span class="nw">32 位</span>与（JAX 下）<span class="nw">16 位</span>的完整精度；真正无法靠设置解决的是上方两条 <code>float64</code> 问题。</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">Platform default, not a defect: JAX and PyTorch's TPU backend default to BF16 multiplies (JAX's <code>highest</code> covers both 16-bit and 32-bit; PyTorch exposes a <code>float32</code> switch).</span><span class="zh">平台默认设置，不是缺陷：JAX 与 PyTorch 的 TPU 后端默认按 BF16 相乘（JAX 的 <code>highest</code> 同时恢复 <span class="nw">16 位</span>与 <span class="nw">32 位</span>；PyTorch 仅暴露 <code>float32</code> 开关）。</span></td>
+          </tr>
+          <tr data-plat="apple">
+            <td><span class="en">exp has a largest error of 63.52 units in the last place; sigmoid takes the same path.</span><span class="zh">exp 最大误差达 <span class="nw">63.52 个</span>最小单位；sigmoid 走同一路径。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Apple silicon</span> (MLX)</td>
+            <td data-en="Status" data-zh="状态"><span class="status good"><span class="en"><span class="nw">Our fix</span> <span class="nw">was merged</span></span><span class="zh"><span class="nw">我们的修复</span><span class="nw">已合并</span></span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="d">2026-11-28</span><br><span class="en">error now 1.10</span><span class="zh">修复后降至 1.10</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">We submitted the fix: <a href="https://github.com/ml-explore/mlx/pull/4987" target="_blank" rel="noopener">mlx#4987</a></span><span class="zh">我们提交了修复：<a href="https://github.com/ml-explore/mlx/pull/4987" target="_blank" rel="noopener">mlx#4987</a></span></td>
+          </tr>
+          <tr data-plat="apple">
+            <td><span class="en">float64 convolution computes in float32 and still returns a float64 array, with no warning. With dilation or groups it refuses the data type instead.</span><span class="zh">float64 卷积实际按 float32 计算，返回的仍是 float64 数组且无任何提示；带 dilation 或分组时则直接报不支持。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Apple silicon</span> (MLX)</td>
+            <td data-en="Status" data-zh="状态"><span class="status info"><span class="en"><span class="nw">Reported&nbsp;·</span> <span class="nw">labelled a bug</span></span><span class="zh"><span class="nw">已提交&nbsp;·</span> <span class="nw">标记为 bug</span></span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Labelled a bug by Apple's MLX team; not fixed yet (reported <span class="d">2026-11-28</span>)</span><span class="zh">Apple MLX 团队已标记为 bug，尚未合入修复；<span class="d">2026-11-28</span> 提交</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">We filed the issue and located the cause in the source (the CPU path casts to float32 and calls <code>cblas_sgemm</code>): <a href="https://github.com/ml-explore/mlx/issues/4988" target="_blank" rel="noopener">mlx#4988</a></span><span class="zh">我们提交了 issue，并在源码中定位了原因（CPU 路径先转成 float32，再调用 <code>cblas_sgemm</code>）：<a href="https://github.com/ml-explore/mlx/issues/4988" target="_blank" rel="noopener">mlx#4988</a></span></td>
+          </tr>
+          <tr data-plat="apple">
+            <td><span class="en">Matrix products with K = 32,767 add one extra term, taken from leftover data just past the operands. Run one product with K = 32,768 and then the same shape with K = 32,767 in one process, and the second is wrong every time: the right answer 127 comes back as 128. FP32, FP16 and BF16 are all affected, through <code>mm</code>, <code>bmm</code> and <code>F.linear</code> alike.</span><span class="zh">K 维为 <span class="nw">32,767</span> 的矩阵乘会多加一项，多出的这一项来自操作数之后残留的旧数据。在同一进程里先算一次 <span class="nw">K = 32,768</span>，再算同形状的 <span class="nw">K = 32,767</span>，后者每次都错：正确值 127，实际返回 128。FP32、FP16、BF16 都受影响，<code>mm</code>、<code>bmm</code> 和 <code>F.linear</code> 都会出错。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Apple silicon</span> (PyTorch MPS)</td>
+            <td data-en="Status" data-zh="状态"><span class="status critical"><span class="en"><span class="nw">Still present</span> <span class="nw">on macOS 26</span></span><span class="zh"><span class="nw">macOS 26 上</span><span class="nw">仍存在</span></span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Not fixed in any PyTorch release; the fix, <span class="nw">PR #195012</span>, is in review. Still reproduces on <span class="d">2026-11-28</span> with <span class="nw">PyTorch 2.15.0</span> and the nightly.</span><span class="zh">PyTorch 发布版本中尚未修复，修复 <span class="nw">PR #195012</span> 审核中；<span class="d">2026-11-28</span> 在 <span class="nw">PyTorch 2.15.0</span> 和 nightly 上仍可复现。</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">On record: PyTorch <span class="nw">#195163</span> (<span class="nw">2026-08-28</span>). Upgrading to <span class="nw">macOS 27</span> removes it.</span><span class="zh">已有公开记录：PyTorch <span class="nw">#195163</span>（<span class="nw">2026-08-28</span>）。升级到 <span class="nw">macOS 27</span> 即可消除。</span></td>
+          </tr>
+          <tr data-plat="cpu tpu">
+            <td><span class="en"><code>lax.scatter</code> with a narrow integer scatter index silently drops valid writes when the array length exceeds the index type's positive limit (for example length <code>129</code> with an <code>int8</code> index of <code>5</code>: right answer <code>7</code>, returns <code>0</code>; on CPU, length <code>32,769</code> with an <code>int16</code> index of <code>0</code> drops the write too), under both <code>jit</code> and eager, raising no error. High-level <code>x.at[i].set(...)</code> is unaffected.</span><span class="zh"><code>lax.scatter</code> 使用窄整数下标时，一旦目标数组长度超过该下标类型的正数上限，合法下标的写入会被静默丢弃且不报错（例如长度 <code>129</code> 配 <code>int8</code> 下标 <code>5</code>：正确值 <code>7</code>，实际返回 <code>0</code>；CPU 上长度 <code>32,769</code> 配 <code>int16</code> 下标 <code>0</code> 同样丢失），<code>jit</code> 与非 <code>jit</code> 均复现。高层接口 <code>x.at[i].set(...)</code> 不受影响。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Google TPU</span> &amp; CPU (JAX)</td>
+            <td data-en="Status" data-zh="状态"><span class="status critical"><span class="en">Still present</span><span class="zh">仍存在</span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Not fixed in any public release; still reproduces on <span class="d">2026-11-28</span></span><span class="zh">公开发布版本中尚未修复；<span class="d">2026-11-28</span> 仍可复现</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">On record for XLA:TPU (<code>int8</code>): <span class="nw">arXiv:2611.00624</span> (<span class="nw">2026-10-31</span>). Our runs show XLA:CPU (macOS arm64 and Linux x86-64) has the same defect and extends to <code>int16</code>, neither mentioned in the paper. Workaround: cast scatter indices to <code>int32</code>.</span><span class="zh">XLA:TPU（<code>int8</code>）已有公开记录：<span class="nw">arXiv:2611.00624</span>（<span class="nw">2026-10-31</span>）。我们的实测显示 XLA:CPU（macOS arm64 与 Linux x86-64）同样存在且扩展到 <code>int16</code>，论文未提及。规避办法：将下标转为 <code>int32</code>。</span></td>
+          </tr>
+          <tr data-plat="cpu tpu">
+            <td><span class="en">Nested <code>lax.dynamic_slice</code> calls with 8-bit start indices (<code>int8</code> or <code>uint8</code>) return a window from the wrong position under <code>jit</code> when the sum of the two valid starts overflows the 8-bit type (for example starts <code>127</code> and <code>2</code> in <code>int8</code>: right answer <code>[129, 130]</code>, returns <code>[44, 45]</code>; above <code>255</code> for <code>uint8</code>). Eager execution returns the right window.</span><span class="zh">嵌套调用 <code>lax.dynamic_slice</code> 并传入 <span class="nw">8 位</span>整数起点（<code>int8</code> 或 <code>uint8</code>）时，若两个合法起点之和超出 <span class="nw">8 位</span>上限，<code>jit</code> 下会切出错误位置的窗口（例如 <code>int8</code> 起点 <code>127</code> 与 <code>2</code>：正确值 <code>[129, 130]</code>，实际返回 <code>[44, 45]</code>；<code>uint8</code> 在和超过 <code>255</code> 时同样出错）。非 <code>jit</code> 模式结果正确。</span></td>
+            <td class="plat" data-en="Platform" data-zh="平台"><span class="nw">Google TPU</span> &amp; CPU (JAX)</td>
+            <td data-en="Status" data-zh="状态"><span class="status critical"><span class="en">Still present</span><span class="zh">仍存在</span></span></td>
+            <td class="dates" data-en="Fixed on" data-zh="修复日期"><span class="en">Not fixed in any public release; still reproduces on <span class="d">2026-11-28</span></span><span class="zh">公开发布版本中尚未修复；<span class="d">2026-11-28</span> 仍可复现</span></td>
+            <td class="notes" data-en="Notes" data-zh="备注"><span class="en">On record for XLA:TPU: <span class="nw">arXiv:2611.00624</span> (<span class="nw">2026-10-31</span>). Our runs show XLA:CPU reproduces the same defect under <code>jit</code>. Workaround: cast slice start indices to <code>int32</code>.</span><span class="zh">XLA:TPU 已有公开记录：<span class="nw">arXiv:2611.00624</span>（<span class="nw">2026-10-31</span>）。我们的实测显示 XLA:CPU 在 <code>jit</code> 下同样复现。规避办法：将切片起点转为 <code>int32</code>。</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Security ============ -->
+<section class="sec alt" id="security">
+  <div class="wrap feature">
+    <div class="feature-text">
+      <h2><span class="en">Security</span><span class="zh">安全</span></h2>
+      <p class="lead2"><span class="en">Every security-related finding from our checks has been submitted through the vendor's security channel. Until a fix is released, we withhold trigger conditions and reproduction details.</span><span class="zh">检查中发现的安全相关问题，全部已通过厂商安全渠道提交。在修复正式发布之前，我们不公开触发条件等细节。</span></p>
+      <ul>
+        <li><span class="en">Security findings go strictly through the vendor's security channel, never into a public issue.</span><span class="zh">安全问题只走厂商的安全渠道，不发公开 issue。</span></li>
+        <li><span class="en">To report a security problem in Aritheia itself, use GitHub's <a href="https://github.com/INTOSYN/aritheia/security/advisories/new" data-repo="/security/advisories/new" target="_blank" rel="noopener">private vulnerability reporting</a>.</span><span class="zh">Aritheia 自身的安全问题，请通过 GitHub 的<a href="https://github.com/INTOSYN/aritheia/security/advisories/new" data-repo="/security/advisories/new" target="_blank" rel="noopener">私密漏洞报告</a>提交。</span></li>
+      </ul>
+    </div>
+    <div class="feature-vis">
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">An example</span><span class="zh">一个例子</span></span>
+          <span class="vsub"><span class="en">submitted · details withheld until fixed</span><span class="zh">已提交 · 修复前不公开细节</span></span>
+        </div>
+        <dl class="kv">
+          <dt><span class="en">What happens</span><span class="zh">现象</span></dt>
+          <dd><span class="en">Certain calculations terminate the process with a memory-access error instead of returning a result.</span><span class="zh">某些计算会导致进程因内存访问错误直接终止，而不是返回结果。</span></dd>
+          <dt><span class="en">Why it is a security matter</span><span class="zh">为什么按安全问题处理</span></dt>
+          <dd><span class="en">A memory-access error is a memory-safety problem, so it went only through the vendor's security channel.</span><span class="zh">内存访问错误属于内存安全问题，因此只通过厂商的安全渠道私密提交。</span></dd>
+          <dt><span class="en">Status</span><span class="zh">当前状态</span></dt>
+          <dd><span class="status info"><span class="en"><span class="nw">Submitted;</span> <span class="nw">details private</span> <span class="nw">until fixed</span></span><span class="zh"><span class="nw">已提交；</span><span class="nw">触发条件</span><span class="nw">在修复发布前保密</span></span></span></dd>
+          <dt><span class="en">How Aritheia handles it</span><span class="zh">Aritheia 怎么处理</span></dt>
+          <dd><span class="en">Uses general process isolation: checks run in a supervised child process first; if a case terminates that process abnormally, it is skipped and noted in the report while the rest of the run finishes. Additional security components are in private beta.</span><span class="zh">采用通用的进程隔离：用例先在受监控的独立子进程中运行；若某个用例导致子进程异常终止，则自动跳过并在报告中注明，其余检查照常完成。更多安全相关组件目前在内测。</span></dd>
+        </dl>
+        <div class="iso-guard" aria-label="Subprocess isolation flow">
+          <div><strong><span class="en">1 · child run</span><span class="zh">1 · 子进程运行</span></strong><span><span class="en">Supervised child process</span><span class="zh">在受监控的子进程里运行用例</span></span></div>
+          <div><strong><span class="en">2 · signal guard</span><span class="zh">2 · 捕获异常</span></strong><span><span class="en">Catch abnormal exit</span><span class="zh">子进程异常终止时及时捕获</span></span></div>
+          <div><strong><span class="en">3 · report intact</span><span class="zh">3 · 报告完整</span></strong><span><span class="en">Skip &amp; finish cleanly</span><span class="zh">跳过并记录，其余检查照常跑完</span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Impact ============ -->
+<section class="sec" id="impact">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2><span class="en">The cost of silent numerical errors</span><span class="zh">静默算错的代价</span></h2>
+      <p><span class="en">A silent numerical error does not crash a program; it changes the outcome. Two public records show what happens in practice: one from our BioAgent-DF research, and one from a production AI service.</span><span class="zh">静默算错不会让程序报错或停止，而是直接改变结果。下面两则公开记录展示了实际后果：一则来自我们的 BioAgent-DF 研究，一则来自线上大模型推理服务。</span></p>
+    </div>
+    <div class="impact-grid">
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">Drug screening: an agent's testing decisions changed</span><span class="zh">药物筛选：智能体送检决策被改写</span></span>
+          <span class="vsub"><span class="en">Our BioAgent-DF paper</span><span class="zh">我们的 BioAgent-DF 论文</span></span>
+        </div>
+        <dl class="kv">
+          <dt><span class="en">Setting</span><span class="zh">场景</span></dt>
+          <dd><span class="en">A cardiac-safety (hERG) model scores 2,009 candidate compounds on faulty GPUs; a research agent reads the scores, shortlists 402 for measurement and decides which compounds go to patch-clamp testing.</span><span class="zh">心脏毒性（hERG）模型在故障 GPU 上为 <span class="nw">2,009 个</span>候选化合物打分；研究智能体读取分数，选出 <span class="nw">402 个</span>送测，并决定哪些化合物做膜片钳检测。</span></dd>
+          <dt><span class="en">What changed</span><span class="zh">实际后果</span></dt>
+          <dd><span class="en">With Case 2, the shortlist and the testing decisions changed in 6 of 8 fault sources; with Case 1, the testing decisions changed in 1 of 8. Two compounds labelled as hERG blockers were sent ahead without testing.</span><span class="zh">Case 2 的 <span class="nw">8 个</span>故障来源中有 <span class="nw">6 个</span>改变了入围名单和检测安排，Case 1 有 <span class="nw">1 个</span>改变了检测安排。有 <span class="nw">2 个</span>标注为 hERG 阻断剂的化合物没有检测就被推进了下一步。</span></dd>
+          <dt><span class="en">Standard metrics</span><span class="zh">常规指标</span></dt>
+          <dd><span class="en">Nothing looked wrong: the shortlist still held 351 labelled blockers among its 402 compounds, the same as the healthy run.</span><span class="zh">看不出异常：入围的 <span class="nw">402 个</span>化合物里，标注为阻断剂的仍是 <span class="nw">351 个</span>，和正常运行一样。</span></dd>
+        </dl>
+        <p class="vnote"><a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a> · arXiv:2611.01527</p>
+      </div>
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">Production inference: top-probability token dropped</span><span class="zh">线上推理：最高概率的 token 被漏掉</span></span>
+          <span class="vsub"><span class="en">Anthropic public postmortem</span><span class="zh">Anthropic 公开事故报告</span></span>
+        </div>
+        <dl class="kv">
+          <dt><span class="en">Setting</span><span class="zh">场景</span></dt>
+          <dd><span class="en">Claude models served on Google TPU. A code change to improve how Claude selects tokens triggered a latent bug in the XLA:TPU compiler.</span><span class="zh">部署在 Google TPU 上的 Claude 模型。一次改进 token 选择方式的代码改动，触发了 XLA:TPU 编译器里潜伏的缺陷。</span></dd>
+          <dt><span class="en">What changed</span><span class="zh">实际后果</span></dt>
+          <dd><span class="en">Under certain <span class="nw">batch sizes</span> and model configurations, the approximate top-k operation sometimes returned completely wrong results, dropping the highest-probability token. It was confirmed to affect Claude Haiku and may have affected a subset of Claude Sonnet and Claude Opus requests. An earlier appearance had been masked by a workaround; it took about 8 to 9 months to trace the problem to the operator itself. The fix switched to exact top-k and standardised some operations on FP32.</span><span class="zh">在特定 <span class="nw">batch size</span> 和模型配置下，近似 top-k 算子有时会返回完全错误的结果，漏掉概率最高的那个 token。已确认影响 Claude Haiku，Claude Sonnet 与 Claude Opus 的部分请求也可能受到影响。类似现象早先出现时被绕过办法掩盖，前后约 8 到 <span class="nw">9 个</span>月才查清是算子本身的问题。最终改用精确 top-k，并把部分运算统一为 FP32。</span></dd>
+          <dt><span class="en">Standard metrics</span><span class="zh">常规指标</span></dt>
+          <dd><span class="en">The postmortem notes that the evaluations did not capture the degradation users were reporting, and that the reproduction code returns correct results when run on CPUs.</span><span class="zh">事故报告指出，原有评测没有反映出用户报告的质量下降；复现代码在 CPU 上运行，结果是正确的。</span></dd>
+        </dl>
+        <p class="vnote"><a href="https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues" target="_blank" rel="noopener"><span class="en">A postmortem of three recent issues</span><span class="zh">A postmortem of three recent issues（事故报告原文）</span></a></p>
+      </div>
+    </div>
+    <p class="impact-close"><span class="en">Both cases share three traits: no error was raised, the usual metrics and evaluations did not show the problem, and the same calculation came out right on healthy hardware or a CPU. That is the gap Aritheia is built to close.</span><span class="zh">这两个案例有三个共同点：全程没有报错，常规指标和评测没有反映出问题，换到正常的硬件或 CPU 上重算，结果就是对的。Aritheia 针对的正是这类问题。</span></p>
+  </div>
+</section>
+
+<!-- ============ Install CTA ============ -->
+<section class="cta-dark" id="install">
+  <div class="wrap">
+    <div>
+      <h2><span class="en">Install in your existing environment</span><span class="zh">在现有环境中安装</span></h2>
+      <p><span class="en">Aritheia uses the PyTorch already in your environment and never replaces it. On a new machine without PyTorch, pip installs the standard build together with Aritheia; with older drivers or on Windows, install the matching build from <a href="https://pytorch.org/get-started/locally/" target="_blank" rel="noopener" style="color:#8ec0ff">pytorch.org</a> first. Aritheia never touches drivers or clocks and downloads no datasets. This release makes no network connection when it runs.</span><span class="zh">Aritheia 直接使用你环境里已有的 PyTorch，不会替换它。新机器上没有 PyTorch 时，pip 会和 Aritheia 一起装上标准版本；驱动较旧或在 Windows 上，请先按 <a href="https://pytorch.org/get-started/locally/" target="_blank" rel="noopener" style="color:#8ec0ff">pytorch.org</a> 装好对应版本。Aritheia 不改动驱动和频率，也不下载数据集。当前版本运行时完全不联网。</span></p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn ghost" href="details.html" target="_blank" rel="noopener"><span class="en">Technical details</span><span class="zh">技术文档</span></a>
+      </div>
+    </div>
+
+    <div class="cta-codebox">
+      <div class="inst-head">
+        <div class="inst-tabs" role="tablist" aria-label="Install commands">
+          <button type="button" role="tab" id="ci-pypi" aria-selected="true" aria-controls="cp-pypi" data-sync-copy="pip install aritheia&#10;aritheia doctor&#10;aritheia run --profile quick --device cuda:0">PyPI</button>
+          <button type="button" role="tab" id="ci-src" aria-selected="false" aria-controls="cp-src" data-sync-copy="git clone https://github.com/INTOSYN/aritheia.git &amp;&amp; cd aritheia&#10;python -m pip install .&#10;aritheia doctor &amp;&amp; aritheia run"><span class="en">From source</span><span class="zh">源码安装</span></button>
+        </div>
+        <button class="copyicon" id="cta-copy-btn" type="button" data-copy="pip install aritheia&#10;aritheia doctor&#10;aritheia run --profile quick --device cuda:0"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+      </div>
+      <div id="cp-pypi" role="tabpanel" aria-labelledby="ci-pypi">
+<pre>pip install aritheia
+aritheia doctor                                     <span class="c"># <span class="en">check environment</span><span class="zh">检查环境</span></span>
+aritheia run --profile quick --device cuda:0</pre>
+      </div>
+      <div id="cp-src" role="tabpanel" aria-labelledby="ci-src" hidden>
+<pre>git clone https://github.com/INTOSYN/aritheia.git &amp;&amp; cd aritheia
+python -m pip install .
+aritheia doctor &amp;&amp; aritheia run</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ About & Scale ============ -->
+<section class="sec" id="about">
+  <div class="wrap about2">
+    <div>
+      <h3><span class="en">Origin</span><span class="zh">项目来源</span></h3>
+      <p><span class="en">Aritheia grew out of the research behind <a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a> (arXiv:2611.01527). That work needed to tell a faulty accelerator from a library defect, so we turned the detection and attribution part into a standalone open-source framework.</span><span class="zh">Aritheia 源自 <a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a>（arXiv:2611.01527）背后的研究。那项工作需要区分错误来自加速器硬件还是软件库，我们把其中的检测和归因部分做成了独立的开源框架。</span></p>
+      <h3 class="cite-h"><span class="en">How to cite</span><span class="zh">引用方法</span></h3>
+      <p><span class="en">If you use Aritheia in published research, please cite:</span><span class="zh">使用 Aritheia 发表研究时，请引用：</span></p>
+      <div class="cite-card">
+        <button class="copyicon" type="button" data-copy="Xingyu Yi, Xinya Zhang, Yunshen Zhou, Haoyu Bao. From Tool State to Scientific Action: Auditing Decision Provenance in Biomedical Research Agents. arXiv:2611.01527, 2026. https://doi.org/10.48550/arXiv.2611.01527"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+        <p class="cite-authors"><span class="nw">Xingyu Yi,</span> <span class="nw">Xinya Zhang,</span> <span class="nw">Yunshen Zhou,</span> <span class="nw">Haoyu Bao</span></p>
+        <p class="cite-title"><cite>From Tool State to Scientific Action: Auditing Decision Provenance in Biomedical Research Agents</cite></p>
+        <div class="cite-meta"><p><span><a href="https://arxiv.org/abs/2611.01527" target="_blank" rel="noopener">arXiv:2611.01527</a>, 2026</span><span><span class="cite-k">DOI</span> <a href="https://doi.org/10.48550/arXiv.2611.01527" target="_blank" rel="noopener">10.48550/arXiv.2611.01527</a></span></p></div>
+      </div>
+    </div>
+    <div>
+      <h3><span class="en">Feedback and contact</span><span class="zh">反馈与联系</span></h3>
+      <p><span class="en">Bug reports, suggestions and contributions to the Reliability Database are welcome as <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub issues</a>; results you would rather not post publicly can be sent as a zipped output folder to the address below. Email the same address about the following:</span><span class="zh">有问题和建议，或者想为可靠性数据库做出贡献，欢迎在 <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub 提 issue</a>；不方便公开的检测结果也可以把输出文件夹打包发到下面的邮箱。以下方向同样发这个邮箱联系：</span></p>
+      <ul class="contact-list">
+        <li><span class="en"><b>Private beta:</b> hardware-level repair, probes for the newest instruction sets.</span><span class="zh"><b class="nw">内测：</b>硬件级修复、新一代指令集探针。</span></li>
+        <li><span class="en"><b>Continuously updated:</b> the Aritheia Reliability Database, an open record of what was detected on which accelerator and software stack.</span><span class="zh"><b class="nw">持续更新中：</b>Aritheia 可靠性数据库，公开记录在哪种加速器和软件栈组合上查出过什么。</span></li>
+        <li><span class="en"><b>Research &amp; development:</b> AI infrastructure integrity certification, where a server sends random challenges and verifies remotely that an accelerator and its software stack compute correctly.</span><span class="zh"><b class="nw">研究与开发中：</b><span class="nw">AI Infra</span> 计算完整性认证，服务端下发随机算题，远程验证加速器与软件栈的计算正确性。</span></li>
+        <li><span class="en"><b>Research &amp; development:</b> in-flight checks while a job is running, in the line of <a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a> (arXiv:2611.01527), and unattended continuous probing, automatic repair and integrity assurance for cluster training, high-precision scientific computing and automated wet labs.</span><span class="zh"><b class="nw">研究与开发中：</b>与 <a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a>（arXiv:2611.01527）一脉相承的运行中实时校验，以及面向集群训练、高精度科学计算与全自动湿实验室的无人值守持续探测、自动修复与保真。</span></li>
+      </ul>
+      <div class="mail-chip">
+        <a href="mailto:levi@aritheia.com" data-mail="contact" data-mail-text="">levi@aritheia.com</a>
+        <button class="copyicon" type="button" data-copy-mail="" data-copy="levi@aritheia.com"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© INTOSYN</span>
+    <span><span class="en">Public release: 30 November 2026</span><span class="zh">公开发布：2026 年 11 月 30 日</span></span>
+    <span>Apache-2.0</span>
+    <a href="details.html" target="_blank" rel="noopener"><span class="en">Technical details</span><span class="zh">技术文档</span></a>
+    <a href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://intosyn.github.io/BioAgent-DF/" target="_blank" rel="noopener">BioAgent-DF</a>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
