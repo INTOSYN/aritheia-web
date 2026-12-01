@@ -41,6 +41,7 @@
       <a href="#security"><span class="en">Security</span><span class="zh">安全</span></a>
       <a href="#impact"><span class="en">Impact</span><span class="zh">代价</span></a>
       <span class="nav-sep" aria-hidden="true"></span>
+      <a href="plug-in/"><span class="en">Plug-ins</span><span class="zh">算子模板</span></a>
       <a href="details.html" target="_blank" rel="noopener"><span class="en">Docs</span><span class="zh">文档</span></a>
       <a href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
     </nav>
@@ -64,6 +65,7 @@
       <a href="#security"><span class="en">Security</span><span class="zh">安全</span></a>
       <a href="#impact"><span class="en">Cost of silent errors</span><span class="zh">静默算错的代价</span></a>
       <a href="#install"><span class="en">Install</span><span class="zh">安装</span></a>
+      <a href="plug-in/"><span class="en">Operator templates</span><span class="zh">算子模板库</span></a>
       <a href="details.html" target="_blank" rel="noopener"><span class="en">Technical details</span><span class="zh">技术文档</span></a>
       <a href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
     </div>
@@ -509,7 +511,8 @@
       <h2><span class="en">Checking ported operators</span><span class="zh">验证迁移后的算子</span></h2>
       <p class="lead2"><span class="en">On a new accelerator the default precision, vendor kernels and compiler lowerings all change at once. Small unit-test shapes pass; production matrix dimensions may silently drop precision or miscompute. Aritheia checks each operator's results on the new chip and shows which shapes and precision paths go wrong.</span><span class="zh">换了新芯片，默认精度策略、厂商 kernel 和编译器的 lowering 规则都会跟着变。小规模单测能过，换成真实业务尺寸可能就不对了。Aritheia 在新芯片上逐个核对算子的结果，指出在哪些形状和精度路径上算错。</span></p>
       <ul>
-        <li><span class="en">Plug in your own operators with <code>--plugin</code>: one Python file gets the same sweep, attribution, shrinking and offline replay as built-in ops.</span><span class="zh">用 <code>--plugin</code> 接入自己的算子：一个 Python 文件，即可走完与内置算子相同的扫描、归因、收缩与离线回放。</span></li>
+        <li><span class="en">Plug in your own operators with <code>--plugin</code>: one Python file gets the same sweep, attribution, shrinking and offline replay as built-in ops. <a href="plug-in/">Operator templates</a> for attention, KV cache, MoE and INT4 are ready to fetch from GitHub.</span><span class="zh">用 <code>--plugin</code> 接入自己的算子：一个 Python 文件，即可走完与内置算子相同的扫描、归因、收缩与离线回放。<a href="plug-in/">算子模板库</a>提供 attention、KV Cache、MoE 和 INT4 的现成模板，可直接从 GitHub 获取。</span></li>
+        <li><span class="en">A GPU upgrade is a migration too. Moving training from A100 to H200 or B300 changes the compute capability, so vendor libraries select different kernels for the same call, and new precisions become available (FP8 from compute capability 8.9, FP4 from 10.0).</span><span class="zh">升级 GPU 同样是一次迁移。训练从 A100 搬到 H200 或 B300，compute capability 变了，同一个调用在厂商库里会走不同的 kernel，同时多出新的精度路径（FP8 需要 compute capability 8.9 及以上，FP4 需要 10.0 及以上）。</span></li>
         <li><span class="en">The same applies while you design or optimise an operator: every version of the kernel is swept across shapes and precision paths against exact answers, so a rewrite that is faster but wrong at one block size or contraction length is caught before it ships.</span><span class="zh">设计新算子或优化已有 kernel 时同样适用：每改一版，都按形状和精度路径对照精确答案扫描一遍；优化后的版本即使只在个别分块大小或 K 长度下算错，也能在上线前查出。</span></li>
         <li><span class="en">Every shape and value comes from a general rule: boundary sizes (tile multiples ±1, small primes), powers of two and their neighbours, integer-type limits, log-spaced magnitudes and seeded random shapes.</span><span class="zh">所有形状和取值都按通用规则生成：边界尺寸（分块大小的倍数 ±1、小素数等）、2 的幂及相邻值、各整数类型的上下限、按对数分布的幅度，以及带 seed 的随机形状。</span></li>
         <li><span class="en">Shrinks a failure to a minimal failing shape and writes the trigger out as a rule.</span><span class="zh">出错后自动收缩到最小失败形状，并把触发条件归纳成一条可读规则。</span></li>
@@ -575,6 +578,34 @@ aritheia.register_operator(Operator(
           <div class="bit-scale"><span>bit 1</span><span>bit 8 (BF16)</span><span>bit 24 (FP32)</span></div>
         </div>
         <p class="vnote"><span class="en">Google TPU's default setting (<code>'medium'</code>), not a defect. Setting <code class="wrapok">torch.<wbr>set_float32_matmul_precision('highest')</code> restores all <span class="nw">24 bits</span>.</span><span class="zh">这是 Google TPU 的默认设置（<code>'medium'</code>），不是缺陷。调用 <code class="wrapok">torch.<wbr>set_float32_matmul_precision('highest')</code> 可恢复完整的 <span class="nw">24 位</span>。</span></p>
+      </div>
+
+      <div class="vcard">
+        <div class="vhead">
+          <span class="vtitle"><span class="en">Training job · from A100 to H200 and B300</span><span class="zh">训练任务 · 从 A100 升级到 H200、B300</span></span>
+          <span class="vsub"><span class="en">same code, same PyTorch install; wrong BF16 / FP16 matrix products in the quick profile</span><span class="zh">代码不变，PyTorch 安装不变；quick profile 中算错的 BF16 / FP16 矩阵乘</span></span>
+        </div>
+        <div class="bit-rows">
+          <div class="bit-row">
+            <div class="bit-meta">
+              <strong><span class="en">A100 (compute capability 8.0)</span><span class="zh">A100（compute capability 8.0）</span></strong>
+              <span><span class="en">not affected</span><span class="zh">不受影响</span></span>
+            </div>
+          </div>
+          <div class="bit-row">
+            <div class="bit-meta">
+              <strong><span class="en">H200 (compute capability 9.0)</span><span class="zh">H200（compute capability 9.0）</span></strong>
+              <span class="warn"><span class="en">18 wrong · 18/18 traced to cuBLAS</span><span class="zh">算错 18 例 · 18/18 归因于 cuBLAS</span></span>
+            </div>
+          </div>
+          <div class="bit-row">
+            <div class="bit-meta">
+              <strong><span class="en">B300 (compute capability 10.x)</span><span class="zh">B300（compute capability 10.x）</span></strong>
+              <span class="warn"><span class="en">10 wrong · 10/10 traced to cuBLAS</span><span class="zh">算错 10 例 · 10/10 归因于 cuBLAS</span></span>
+            </div>
+          </div>
+        </div>
+        <p class="vnote"><span class="en">On compute capability 9.0 and newer, cuBLAS takes a split-K path that leaves out one to eight terms at the end of the contraction for some K (NVIDIA CUB-6580689). It is a library defect, not a fault of the GPU: upgrading cuBLAS to <span class="nw">13.4.3.11</span> took the H200 from 18 wrong products to 0.</span><span class="zh">compute capability 9.0 及以上时，cuBLAS 会走 split-K 路径，在某些 K 下漏算 K 维末尾的 1 到 8 项（NVIDIA CUB-6580689）。这是库的缺陷，不是 GPU 故障：把 cuBLAS 升级到 <span class="nw">13.4.3.11</span> 后，H200 上算错的矩阵乘从 <span class="nw">18 例</span>降为 0。</span></p>
       </div>
     </div>
   </div>
@@ -909,7 +940,7 @@ aritheia doctor &amp;&amp; aritheia run</pre>
     </div>
     <div>
       <h3><span class="en">Feedback and contact</span><span class="zh">反馈与联系</span></h3>
-      <p><span class="en">Bug reports, suggestions and contributions to the Reliability Database are welcome as <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub issues</a>; results you would rather not post publicly can be sent as a zipped output folder to the address below. Email the same address about the following:</span><span class="zh">有问题和建议，或者想为可靠性数据库做出贡献，欢迎在 <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub 提 issue</a>；不方便公开的检测结果也可以把输出文件夹打包发到下面的邮箱。以下方向同样发这个邮箱联系：</span></p>
+      <p><span class="en">Bug reports and contributions to the Reliability Database are welcome as <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub issues</a>, and suggestions in <a href="https://github.com/INTOSYN/aritheia/discussions" data-repo="/discussions" target="_blank" rel="noopener">GitHub Discussions</a>; results you would rather not post publicly can be sent as a zipped output folder to the address below. Email the same address about the following:</span><span class="zh">发现问题，或者想为可靠性数据库做出贡献，欢迎在 <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub 提 issue</a>；建议和交流请到 <a href="https://github.com/INTOSYN/aritheia/discussions" data-repo="/discussions" target="_blank" rel="noopener">GitHub Discussions</a>；不方便公开的检测结果也可以把输出文件夹打包发到下面的邮箱。以下方向同样发这个邮箱联系：</span></p>
       <ul class="contact-list">
         <li><span class="en"><b>Private beta:</b> hardware-level repair, probes for the newest instruction sets.</span><span class="zh"><b class="nw">内测：</b>硬件级修复、新一代指令集探针。</span></li>
         <li><span class="en"><b>Continuously updated:</b> the Aritheia Reliability Database, an open record of what was detected on which accelerator and software stack.</span><span class="zh"><b class="nw">持续更新中：</b>Aritheia 可靠性数据库，公开记录在哪种加速器和软件栈组合上查出过什么。</span></li>

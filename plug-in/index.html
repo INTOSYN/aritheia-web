@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aritheia: operator verification templates</title>
+<meta name="description" content="Operator verification templates for Aritheia: verify custom attention, KV-cache, MoE and quantisation operators against exact references through the public plugin API, and benchmark candidates after they pass.">
+<script>
+(function () {
+  var d = document.documentElement, t = null, l = null;
+  try { t = localStorage.getItem('aritheia-theme'); l = localStorage.getItem('aritheia-lang'); } catch (e) {}
+  if (t !== 'dark' && t !== 'light') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  if (l !== 'zh' && l !== 'en') l = (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  d.setAttribute('data-theme', t); d.lang = l;
+})();
+</script>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+/* Page-specific parts of the operator template library. Colours come from the site's tokens. */
+.pl-hero-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pl-hero-side .cmd-wrap { border-color: var(--hero-line); background: var(--term-bg); }
+.pl-hero-side .cmd-bar { color: var(--hero-muted); border-color: var(--hero-line); background: var(--term-bar); }
+.pl-hero-side pre.cmd { background: var(--term-bg); color: var(--term-fg); }
+.pl-hero-side .copyicon { color: var(--hero-muted); }
+.pl-facts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hero-line); }
+.pl-facts li { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--hero-line); font-size: 14.5px; color: var(--hero-fg2); }
+.pl-facts b { color: var(--hero-fg); font-weight: 600; white-space: nowrap; }
+.pl-copy { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.pl-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 30px; }
+.pl-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pl-card h3 { font-size: 1.12rem; }
+.pl-card p { color: var(--fg2); font-size: 15px; }
+.pl-tag { font: 600 12px/1.3 var(--mono); color: var(--muted); letter-spacing: 0.01em; }
+.pl-name { font: 500 12.5px/1.3 var(--mono); color: var(--link); }
+.pl-card .cmd-wrap { margin-top: auto; }
+.pl-swap { font-size: 13.75px; color: var(--muted); }
+
+.pl-uses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--fg); margin-top: 30px; }
+.pl-uses > div { padding: 20px 22px 4px 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pl-uses > div { padding-bottom: 22px; }
+.pl-uses > div:nth-child(even) { padding-left: 26px; border-left: 1px solid var(--line); }
+.pl-uses > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+.pl-uses h3 { font-size: 1.05rem; }
+.pl-uses p { color: var(--fg2); font-size: 15px; }
+.pl-uses .pl-tag { color: var(--series-1); }
+
+/* The loop animation */
+.rsi { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); margin-top: 30px; overflow: hidden; }
+.rsi-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--bg-alt); }
+.rsi-title { font: 600 12.5px/1.3 var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.rsi-title b { color: var(--fg); font-weight: 600; }
+.rsi-btn { font: 500 12.5px/1 var(--sans); padding: 7px 12px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
+.rsi-btn:hover { border-color: var(--fg2); }
+.rsi-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.rsi-steps li { padding: 12px 16px; font-size: 13.5px; color: var(--muted); border-left: 1px solid var(--line); display: flex; gap: 9px; align-items: baseline; min-width: 0; transition: background-color .25s, color .25s; }
+.rsi-steps li:first-child { border-left: 0; }
+.rsi-steps .n { font: 600 11.5px/1 var(--mono); }
+.rsi-steps li.on { background: var(--info-bg); color: var(--fg); }
+.rsi-steps li.on .n { color: var(--info); }
+.rsi-steps li.bad.on { background: var(--critical-bg); }
+.rsi-steps li.bad.on .n { color: var(--critical); }
+.rsi-steps li.good.on { background: var(--good-bg); }
+.rsi-steps li.good.on .n { color: var(--good); }
+.rsi-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 5fr); }
+.rsi-pane { padding: 18px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 214px; }
+.rsi-pane:first-child { border-left: 0; }
+.rsi-pane h4 { font: 600 12px/1.3 var(--mono); color: var(--muted); letter-spacing: 0.01em; }
+.rsi-code { margin: 0; font: 12.5px/1.6 var(--mono); color: var(--fg); background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; white-space: pre; overflow: hidden; min-height: 86px; }
+.rsi-code .c { color: var(--muted); }
+.rsi-code .caret { display: inline-block; width: 7px; height: 13px; background: var(--fg2); vertical-align: -2px; animation: rsi-blink 1s steps(1) infinite; }
+@keyframes rsi-blink { 50% { opacity: 0; } }
+.rsi-cand { font: 600 14px/1.3 var(--mono); color: var(--fg); }
+.rsi-grid { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
+.rsi-grid i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--bg-subtle); border: 1px solid var(--line); transition: background-color .15s, border-color .15s, transform .15s; }
+.rsi-grid i.ok { background: var(--good); border-color: var(--good); }
+.rsi-grid i.bad { background: var(--critical); border-color: var(--critical); transform: scale(1.18); }
+.rsi-grid i.skip { opacity: .45; }
+.rsi-rows { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--fg2); }
+.rsi-note { font-size: 13px; color: var(--fg2); min-height: 2.9em; }
+.rsi-note .mono, .rsi-log .mono { font-family: var(--mono); font-size: 12.5px; }
+.rsi-bar { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 4.4em; gap: 8px; align-items: center; font-size: 12.5px; color: var(--fg2); }
+.rsi-bar .t { height: 12px; border-radius: 3px; background: var(--bg-subtle); overflow: hidden; }
+.rsi-bar .f { display: block; height: 100%; width: 0; background: var(--line-2); transition: width .7s ease; }
+.rsi-bar.cand .f { background: var(--series-1); }
+.rsi-bar .v { font-family: var(--mono); text-align: right; color: var(--fg); }
+.rsi-reward { display: flex; align-items: baseline; gap: 10px; margin-top: auto; }
+.rsi-reward .k { font: 600 12px/1.3 var(--mono); color: var(--muted); }
+.rsi-reward .val { font: 700 1.7rem/1 var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.rsi-reward .val.null { color: var(--critical); }
+.rsi-reward .val.up { color: var(--good); }
+.rsi-log { list-style: none; margin: 0; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--bg-alt); display: flex; flex-direction: column; gap: 5px; min-height: 124px; font-size: 13px; color: var(--fg2); }
+.rsi-log li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.rsi-log .st { font: 600 11.5px/1.5 var(--mono); padding: 0 7px; border-radius: 4px; }
+.rsi-log .st.rej { color: var(--critical); background: var(--critical-bg); }
+.rsi-log .st.acc { color: var(--good); background: var(--good-bg); }
+.rsi-log .best { font: 600 11.5px/1.5 var(--mono); color: var(--series-1); }
+.rsi-foot { padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.pl-trust { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 4fr); gap: 0; border-top: 2px solid var(--fg); margin-top: 18px; }
+.pl-trust > div { padding: 18px 22px 4px 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pl-trust > div + div { padding-left: 22px; border-left: 1px solid var(--line); }
+.pl-trust h4 { font-size: 1.02rem; }
+.pl-trust p { color: var(--fg2); font-size: 14.5px; }
+.pl-trust .pl-tag { color: var(--series-1); }
+.pl-runs { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.pl-runs th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12.5px; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+.pl-runs td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); color: var(--fg); font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+.pl-runs td:first-child { color: var(--fg2); }
+.pl-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; margin-top: 30px; }
+.pl-two > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pl-two h3 { font-size: 1.05rem; }
+.pl-two p, .pl-list { color: var(--fg2); font-size: 15px; }
+.pl-list { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 6px; }
+.pl-src { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 22px; }
+.pl-src a { font: 500 13px/1 var(--mono); padding: 8px 11px; border: 1px solid var(--line-2); border-radius: 6px; color: var(--fg); }
+.pl-src a:hover { border-color: var(--fg2); text-decoration: none; }
+@media (max-width: 1040px) {
+  .pl-hero-side { margin-top: 22px; }
+  .rsi-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .rsi-pane:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); min-height: 0; }
+  .pl-uses { grid-template-columns: minmax(0, 1fr); border-top: 0; }
+  .pl-trust { grid-template-columns: minmax(0, 1fr); border-top: 0; }
+  .pl-trust > div, .pl-trust > div + div { padding: 16px 0; border-left: 0; border-top: 1px solid var(--line); }
+  .pl-runs td { white-space: normal; }
+  .pl-uses > div, .pl-uses > div:nth-child(even) { padding: 16px 0; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 760px) {
+  .pl-facts b { white-space: normal; text-align: right; }
+  .pl-cards, .pl-two { grid-template-columns: minmax(0, 1fr); }
+  .rsi-body { grid-template-columns: minmax(0, 1fr); }
+  .rsi-pane, .rsi-pane:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); min-height: 0; }
+  .rsi-pane:first-child { border-top: 0; }
+  .rsi-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rsi-steps li:nth-child(3) { border-left: 0; }
+  .rsi-steps li:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rsi-code .caret { animation: none; }
+  .rsi-bar .f, .rsi-grid i, .rsi-steps li { transition: none; }
+}
+</style>
+</head>
+<body data-title-en="Aritheia: operator verification templates" data-title-zh="Aritheia：算子验证模板库">
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html">
+      <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="arm0" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="23.34" cy="39.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask><mask id="arm1" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="32.00" cy="24.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask><mask id="arm2" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="40.66" cy="39.50" r="13.2" fill="none" stroke="#000" stroke-width="9.4"/></mask></defs><g fill="none" stroke="currentColor" stroke-width="5.4"><circle cx="32.00" cy="24.50" r="13.2" mask="url(#arm0)"/><circle cx="40.66" cy="39.50" r="13.2" mask="url(#arm1)"/><circle cx="23.34" cy="39.50" r="13.2" mask="url(#arm2)"/></g></svg>
+      Aritheia
+      <small><span class="en">Operator templates</span><span class="zh">算子模板库</span></small>
+    </a>
+    <nav class="desk-nav" aria-label="Sections">
+      <a href="../index.html"><span class="en">Home</span><span class="zh">首页</span></a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a href="#start"><span class="en">Quick start</span><span class="zh">快速开始</span></a>
+      <a href="#templates"><span class="en">Templates</span><span class="zh">模板</span></a>
+      <a href="#uses"><span class="en">Use cases</span><span class="zh">适用场景</span></a>
+      <a href="#rsi"><span class="en">Optimisation</span><span class="zh">自动化优化</span></a>
+      <a href="#own"><span class="en">Integration</span><span class="zh">接入</span></a>
+      <a href="#contribute"><span class="en">Contribute</span><span class="zh">参与贡献</span></a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a href="https://github.com/INTOSYN/aritheia/tree/main/plug-in" data-repo="/tree/main/plug-in" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <div class="toggles">
+      <a class="tbtn mob-page-link" href="../index.html"><span class="en">Home</span><span class="zh">首页</span></a>
+      <button class="tbtn" id="theme-toggle" type="button" aria-pressed="false"><span class="en">Dark</span><span class="zh">深色</span></button>
+      <button class="tbtn" id="lang-toggle" type="button">中文</button>
+      <button class="tbtn menu-btn" id="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap">
+      <a href="../index.html"><span class="en">← Back to Home</span><span class="zh">← 返回首页</span></a>
+      <a href="#start"><span class="en">Quick start</span><span class="zh">快速开始</span></a>
+      <a href="#templates"><span class="en">Built-in templates</span><span class="zh">内置模板</span></a>
+      <a href="#uses"><span class="en">Use cases</span><span class="zh">适用场景</span></a>
+      <a href="#rsi"><span class="en">Automated optimisation</span><span class="zh">自动化算子优化</span></a>
+      <a href="#own"><span class="en">Integration</span><span class="zh">接入自定义实现</span></a>
+      <a href="#contribute"><span class="en">Contribute</span><span class="zh">参与贡献</span></a>
+      <a href="https://github.com/INTOSYN/aritheia/tree/main/plug-in" data-repo="/tree/main/plug-in" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+<div class="docs-hero">
+  <div class="wrap">
+    <div class="pl-copy">
+      <div class="hero-kicker">
+        <span class="dot" aria-hidden="true"></span>
+        <span><span class="en"><span class="nw">Operator verification templates</span> <span class="nw">· plugin API <code>aritheia.operator.v1</code></span></span><span class="zh">算子验证模板库 · <span class="nw">插件 API <code>aritheia.operator.v1</code></span></span></span>
+      </div>
+      <h1>
+        <span class="en">Exact verification and performance evaluation <span class="nw">for your own operators</span></span>
+        <span class="zh">自定义算子的<span class="nw">精确验证与性能评估</span></span>
+      </h1>
+      <p class="lead">
+        <span class="en">Connect any operator to Aritheia through its public plugin API: operators for training and inference, scientific-computing kernels, implementations being optimised for performance, and candidates in automated operator optimisation. Each is verified against independently computed exact references; a failing case is shrunk to a minimal failing shape and saved for offline replay, and candidates are benchmarked once they pass. Four LLM operator templates are included as a starting point.</span>
+        <span class="zh">通过 Aritheia 的开放插件 API 接入任意算子：训练与推理中的算子、科学计算 kernel、正在做性能优化的实现，以及自动化算子优化流程中的候选实现。验证基于独立计算的精确参考结果；未通过的用例自动收缩到最小失败形状并保存，可离线回放；通过验证的候选实现再进入性能评估。库内附带四个 LLM 算子模板，可直接作为起点。</span>
+      </p>
+    </div>
+    <div class="pl-hero-side">
+<div class="cmd-wrap"><div class="cmd-bar"><span><span class="en">Fetch the templates and run them</span><span class="zh">获取并运行模板</span></span><button class="copyicon" type="button" data-copy="pip install aritheia&#10;git clone --depth 1 --filter=blob:none --sparse https://github.com/INTOSYN/aritheia&#10;cd aritheia &amp;&amp; git sparse-checkout set plug-in &amp;&amp; cd plug-in&#10;python -m aritheia ops --plugin ./llm_plugin.py --ops user --device cuda:0"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">pip install aritheia
+git clone --depth 1 --filter=blob:none --sparse https://github.com/INTOSYN/aritheia
+cd aritheia &amp;&amp; git sparse-checkout set plug-in &amp;&amp; cd plug-in
+python -m aritheia ops --plugin ./llm_plugin.py --ops user --device cuda:0</pre></div>
+      <ul class="pl-facts">
+        <li><span><span class="en">Exact verification</span><span class="zh">精确验证</span></span><b><span class="en">element-wise, zero tolerance</span><span class="zh">逐元素比对，零容差</span></b></li>
+        <li><span><span class="en">Open API</span><span class="zh">开放接口</span></span><b><span class="en">one Python file per integration</span><span class="zh">一个 Python 文件即可接入</span></b></li>
+        <li><span><span class="en">Failure reproduction</span><span class="zh">故障复现</span></span><b><span class="en">minimal failing shape, offline replay</span><span class="zh">最小失败形状，离线回放</span></b></li>
+        <li><span><span class="en">Performance evaluation</span><span class="zh">性能评估</span></span><b><span class="en">after verification passes</span><span class="zh">验证通过后进行</span></b></li>
+        <li><span><span class="en">Verified on</span><span class="zh">已验证平台</span></span><b><span class="en">RTX series, Apple GPU, CPU</span><span class="zh">RTX series、Apple GPU、CPU</span></b></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<section class="band" id="start">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">01</span>
+      <h2><span class="en">Quick start</span><span class="zh">快速开始</span></h2>
+      <p>
+        <span class="en">The templates run in any environment with Aritheia and PyTorch. Each template covers a range of input shapes, on FP32 and FP16 by default. Data types are configurable: add BF16, FP64 or another supported type to the template's <code>dtypes</code> and the same shapes run on each of them; a type that cannot represent the reference exactly is marked not applicable automatically. The report gives the results per operator under <code>result.user_ops</code>: case counts, results per data type and every failure with its minimal failing shape. Failures are saved in the run folder under <code>pass-main/failures/</code>.</span>
+        <span class="zh">在装有 Aritheia 和 PyTorch 的环境中即可运行。每个模板覆盖一系列输入形状，默认数据类型为 FP32 和 FP16。数据类型可配置：在模板的 <code>dtypes</code> 中加入 BF16、FP64 等受支持的类型，同一批形状会在每种类型上各运行一次；无法精确表示参考结果的类型自动标记为不适用。报告的 <code>result.user_ops</code> 按算子列出验证结果、用例计数和失败信息（含最小失败形状）。失败用例保存在运行目录的 <code>pass-main/failures/</code> 下。</span>
+      </p>
+    </div>
+    <div class="pl-two">
+      <div>
+<div class="cmd-wrap"><div class="cmd-bar"><span><span class="en">NVIDIA GPU, Apple GPU or CPU</span><span class="zh">NVIDIA GPU、Apple GPU 或 CPU</span></span><button class="copyicon" type="button" data-copy="python -m aritheia ops --device cuda:0 --plugin ./llm_plugin.py --ops user --level quick --seed 7&#10;python -m aritheia ops --device mps --plugin ./llm_plugin.py --ops user --level quick --seed 7&#10;python -m aritheia ops --device cpu --plugin ./llm_plugin.py --ops user --level quick --seed 7"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">python -m aritheia ops --device cuda:0 --plugin ./llm_plugin.py --ops user --level quick --seed 7
+python -m aritheia ops --device mps --plugin ./llm_plugin.py --ops user --level quick --seed 7
+python -m aritheia ops --device cpu --plugin ./llm_plugin.py --ops user --level quick --seed 7</pre></div>
+      </div>
+      <div>
+<div class="cmd-wrap"><div class="cmd-bar"><span><span class="en">Replay a saved failure offline</span><span class="zh">离线回放已保存的失败用例</span></span><button class="copyicon" type="button" data-copy="python -m aritheia replay --plugin ./llm_plugin.py &lt;failure folder&gt;"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">python -m aritheia replay --plugin ./llm_plugin.py &lt;failure folder&gt;</pre></div>
+<div class="cmd-wrap"><div class="cmd-bar"><span><span class="en">Unit tests of the templates</span><span class="zh">模板的单元测试</span></span><button class="copyicon" type="button" data-copy="python -m pytest -q test_llm_probes.py test_int4_oracle.py"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">python -m pytest -q test_llm_probes.py test_int4_oracle.py</pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="templates">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">02</span>
+      <h2><span class="en">Four built-in templates for LLM operators</span><span class="zh">四个内置模板：LLM 算子</span></h2>
+      <p>
+        <span class="en">Each template constructs inputs whose reference output is exactly representable, so the result does not depend on the order of the additions. The reference is computed on the host, independently of the implementation under test. To verify your own implementation, replace the matching function in <code>llm_kernels.py</code>; the reference stays unchanged.</span>
+        <span class="zh">每个模板构造的输入都具有可精确表示的参考结果，结果不受加法顺序影响。参考结果在主机上独立计算，不依赖被测实现。验证自己的实现时，替换 <code>llm_kernels.py</code> 中对应的函数即可，参考结果保持不变。</span>
+      </p>
+    </div>
+    <div class="pl-cards">
+      <article class="pl-card">
+        <span class="pl-tag"><span class="en">TRAINING · INFERENCE</span><span class="zh">训练 · 推理</span></span>
+        <h3><span class="en">Sliding-window attention</span><span class="zh">滑窗 Attention</span></h3>
+        <span class="pl-name">llm_window_sdpa</span>
+        <p><span class="en">Sequence lengths 1 to 65 through scaled dot-product attention with a causal window of two. With a zero query, the positions the mask allows have equal attention scores: the first output row matches the first value vector, and every other row is the exact mean of two neighbouring integer vectors. Covers the mask direction and both ends of the sequence.</span><span class="zh">序列长度 1 到 65，执行因果窗口宽度为 2 的 scaled dot-product attention。Query 置零后，掩码允许访问的位置注意力分数相等：首行输出与第一个 value 向量一致，其余各行精确等于相邻两个整数向量的均值。覆盖掩码方向与序列首尾。</span></p>
+<div class="cmd-wrap"><div class="cmd-bar"><span>llm_window_sdpa</span><button class="copyicon" type="button" data-copy="python -m aritheia ops --plugin ./llm_plugin.py --ops llm_window_sdpa --device cuda:0"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">python -m aritheia ops --plugin ./llm_plugin.py --ops llm_window_sdpa --device cuda:0</pre></div>
+      </article>
+      <article class="pl-card">
+        <span class="pl-tag"><span class="en">INFERENCE · DECODING</span><span class="zh">推理 · 解码</span></span>
+        <h3><span class="en">Paged KV-cache read</span><span class="zh">分页 KV Cache 读取</span></h3>
+        <span class="pl-name">llm_paged_kv_tail</span>
+        <p><span class="en">A logical sequence is scattered over shuffled physical pages of size 4, 8 and 16, and the last rows are read back through the page table. The reference is taken directly from the logical sequence. Covers full pages, page crossings and a partly filled last page.</span><span class="zh">逻辑序列分散写入乱序的物理页（页大小 4、8、16），再经页表读回末尾若干行。参考结果直接取自逻辑序列。覆盖整页、跨页和未填满的末页。</span></p>
+<div class="cmd-wrap"><div class="cmd-bar"><span>llm_paged_kv_tail</span><button class="copyicon" type="button" data-copy="python -m aritheia ops --plugin ./llm_plugin.py --ops llm_paged_kv_tail --device cuda:0"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">python -m aritheia ops --plugin ./llm_plugin.py --ops llm_paged_kv_tail --device cuda:0</pre></div>
+      </article>
+      <article class="pl-card">
+        <span class="pl-tag"><span class="en">TRAINING · INFERENCE</span><span class="zh">训练 · 推理</span></span>
+        <h3><span class="en">MoE grouped GEMM</span><span class="zh">MoE 分组 GEMM</span></h3>
+        <span class="pl-name">llm_moe_grouped_gemm</span>
+        <p><span class="en">Tokens are routed to experts, multiplied group by group and written back in token order, with repeated routes and an expert that receives no tokens. The reference is an integer dot product per token computed on the host; inputs are ±1, so every partial sum is exact in any order.</span><span class="zh">token 按路由分组，逐组执行矩阵乘，再按 token 顺序写回，包含重复路由和未分配 token 的专家。参考结果为主机上逐 token 计算的整数点积；输入取 ±1，任意累加顺序下部分和均精确。</span></p>
+<div class="cmd-wrap"><div class="cmd-bar"><span>llm_moe_grouped_gemm</span><button class="copyicon" type="button" data-copy="python -m aritheia ops --plugin ./llm_plugin.py --ops llm_moe_grouped_gemm --device cuda:0"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">python -m aritheia ops --plugin ./llm_plugin.py --ops llm_moe_grouped_gemm --device cuda:0</pre></div>
+      </article>
+      <article class="pl-card">
+        <span class="pl-tag"><span class="en">QUANTISED INFERENCE · BENCHMARKED</span><span class="zh">量化推理 · 含性能评估</span></span>
+        <h3><span class="en">Signed INT4 dequantisation</span><span class="zh">有符号 INT4 反量化</span></h3>
+        <span class="pl-name">llm_int4_dequant</span>
+        <p><span class="en">Two signed INT4 values per byte, scaled per row and per group. The reference is computed from the integers before packing. Covers the sign bit, nibble order, odd widths, group boundaries and tail padding; the scales are powers of two.</span><span class="zh">每字节打包两个有符号 INT4，按行、按组缩放。参考结果由打包前的整数直接计算。覆盖符号位、半字节顺序、奇数宽度、跨组边界和尾部填充；缩放系数为 2 的整数次幂。</span></p>
+<div class="cmd-wrap"><div class="cmd-bar"><span>llm_int4_dequant</span><button class="copyicon" type="button" data-copy="python -m aritheia ops --plugin ./llm_plugin.py --ops llm_int4_dequant --device cuda:0"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">python -m aritheia ops --plugin ./llm_plugin.py --ops llm_int4_dequant --device cuda:0</pre></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="uses">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">03</span>
+      <h2><span class="en">Use cases</span><span class="zh">适用场景</span></h2>
+    </div>
+    <div class="pl-uses">
+      <div>
+        <span class="pl-tag"><span class="en">CLUSTER TRAINING</span><span class="zh">集群训练</span></span>
+        <h3><span class="en">Verify the allocated GPU before the job starts</span><span class="zh">作业启动前验证已分配的 GPU</span></h3>
+        <p><span class="en">After the scheduler assigns the node, run the attention and MoE templates on the GPU the job will use. Gradient norm, gradient clipping and a backward scaling self-consistency check are built into Aritheia as <code>rb_training</code> and <code>rc_self_consistency</code>. Scheduler integration and collective-communication checks are in development.</span><span class="zh">调度器完成节点分配后，在作业将使用的 GPU 上运行 Attention 和 MoE 模板。梯度范数、梯度裁剪和反向传播缩放自洽检查已内置于 Aritheia（<code>rb_training</code>、<code>rc_self_consistency</code>）。调度器集成与集合通信检查正在开发中。</span></p>
+      </div>
+      <div>
+        <span class="pl-tag"><span class="en">INFERENCE SERVING</span><span class="zh">推理服务</span></span>
+        <h3><span class="en">Verify the operators of your serving stack</span><span class="zh">验证推理服务使用的算子</span></h3>
+        <p><span class="en">Connect the operator implementations of your serving stack, such as vLLM, to the tested side: windowed attention, paged KV reads, MoE grouped GEMM and INT4 dequantisation. The references stay unchanged, so the same verification serves as a regression test after every driver, framework or compiler upgrade.</span><span class="zh">将推理服务（如 vLLM）中的算子实现接入被测一侧：滑窗 Attention、分页 KV 读取、MoE 分组 GEMM 和 INT4 反量化。参考结果保持不变，驱动、框架或编译器升级后，可用同一套验证做回归测试。</span></p>
+      </div>
+      <div>
+        <span class="pl-tag"><span class="en">SCIENTIFIC COMPUTING</span><span class="zh">科学计算</span></span>
+        <h3><span class="en">Verify numerical kernels at the precision you compute in</span><span class="zh">按实际计算精度验证数值算子</span></h3>
+        <p><span class="en">Linear-algebra and other numerical kernels connect in the same way. Data types extend to FP64, and operations that round are judged against an error bound derived from the arithmetic. The repository's <code>examples</code> folder has a blocked GEMM, gather and top-k, and an RMSNorm with a derived bound.</span><span class="zh">线性代数等数值 kernel 以同样的方式接入。数据类型可扩展到 FP64；涉及舍入的运算按由算术推导出的误差界判定。仓库的 <code>examples</code> 目录提供分块 GEMM、gather 与 top-k，以及带推导误差界的 RMSNorm 示例。</span></p>
+      </div>
+      <div>
+        <span class="pl-tag"><span class="en">PERFORMANCE OPTIMISATION</span><span class="zh">性能优化</span></span>
+        <h3><span class="en">Correctness before performance</span><span class="zh">先算对，再比快</span></h3>
+        <p><span class="en">The INT4 oracle (<code>int4_oracle.py</code>) runs correctness verification first and benchmarks a candidate against the baseline only after it passes, on the same GPU with the same inputs. It reports the median and P95 per shape, the worst speed-up and a reward. On an RTX series GPU (compute capability 8.6), the bundled <code>torch.compile</code> candidate passed all 26 cases on large inputs; over five independent runs each, the reward was 3.46 to 3.48 on 16,384 × 4,096 weights and 3.97 to 3.98 on 65,536 × 4,096.</span><span class="zh">INT4 Oracle（<code>int4_oracle.py</code>）先执行正确性验证，候选实现通过后，才在同一块 GPU 上以相同输入与基线对比性能，输出各形状的中位数和 P95、最差加速比以及 reward。在 RTX series GPU（compute capability 8.6）上，自带的 <code>torch.compile</code> 候选在大规模输入下 26 个用例全部通过；各 5 次独立运行的 reward：16,384 × 4,096 权重规模下为 3.46 到 3.48，65,536 × 4,096 权重规模下为 3.97 到 3.98。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="rsi">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">04</span>
+      <h2><span class="en">Automated operator optimisation, with exact verification in the loop</span><span class="zh">自动化算子优化：以精确验证作为正确性反馈</span></h2>
+      <p>
+        <span class="en">Automated operator optimisation, including recursive self-improvement (RSI) loops in which a generator writes and iterates on its own kernels, requires a reliable correctness signal. The oracle verifies each candidate against independently computed exact references before measuring its performance. Unlike tolerance-based comparison, exact references detect even small numerical discrepancies. A candidate that fails verification receives the minimal failing shape and the seed; a candidate that passes is benchmarked and receives a reward for its speed. The evaluation runs unattended.</span>
+        <span class="zh">自动化算子优化（包括由生成器自行编写并迭代改进算子的递归自我改进，RSI）需要可靠的正确性反馈。Oracle 在评估候选实现的性能之前，先用独立计算的精确参考结果做正确性验证。与基于容差的比较不同，精确参考结果能检出微小的数值偏差。未通过验证的候选收到最小失败形状和 seed；通过验证的候选进入性能评估，并按速度获得 reward。评估流程支持无人值守。</span>
+      </p>
+    </div>
+
+    <div class="rsi" id="rsi-anim" aria-label="Animation of the automated operator optimisation loop">
+      <div class="rsi-top">
+        <span class="rsi-title"><b><span class="en">INT4 dequantisation operator</span><span class="zh">INT4 反量化算子</span></b><span><span class="en">round</span><span class="zh">轮次</span> <span id="rsi-round">1</span></span><span><span class="en">best reward</span><span class="zh">最佳 reward</span> <span id="rsi-best">–</span></span></span>
+        <button class="rsi-btn" id="rsi-toggle" type="button"><span class="en">Pause</span><span class="zh">暂停</span></button>
+      </div>
+      <ol class="rsi-steps">
+        <li data-step="gen"><span class="n">1</span><span><span class="en">Generator proposes a candidate</span><span class="zh">生成器提交候选实现</span></span></li>
+        <li data-step="verify"><span class="n">2</span><span><span class="en">Correctness verification: 26 cases, zero tolerance</span><span class="zh">正确性验证：26 个用例，零容差</span></span></li>
+        <li data-step="time"><span class="n">3</span><span><span class="en">Benchmark on the same GPU</span><span class="zh">在同一 GPU 上评估性能</span></span></li>
+        <li data-step="back"><span class="n">4</span><span><span class="en">Feedback to the generator</span><span class="zh">反馈给生成器</span></span></li>
+      </ol>
+      <div class="rsi-body">
+        <div class="rsi-pane">
+          <h4><span class="en">CANDIDATE</span><span class="zh">候选实现</span></h4>
+          <span class="rsi-cand" id="rsi-cand">candidate_v1</span>
+          <pre class="rsi-code" id="rsi-code" aria-hidden="true"></pre>
+        </div>
+        <div class="rsi-pane">
+          <h4><span class="en">VERIFICATION · 2 SEEDS × 13 SHAPES</span><span class="zh">正确性验证 · 2 个 seed × 13 个形状</span></h4>
+          <div class="rsi-grid" id="rsi-grid" aria-hidden="true"></div>
+          <p class="rsi-note" id="rsi-note"></p>
+        </div>
+        <div class="rsi-pane">
+          <h4><span class="en">BENCHMARK · THREE WIDTHS, MEDIANS ADDED</span><span class="zh">性能评估 · 三个宽度的中位数之和</span></h4>
+          <div class="rsi-bar base"><span><span class="en">baseline</span><span class="zh">基线</span></span><span class="t"><span class="f" id="rsi-fb"></span></span><span class="v" id="rsi-vb">–</span></div>
+          <div class="rsi-bar cand"><span><span class="en">candidate</span><span class="zh">候选</span></span><span class="t"><span class="f" id="rsi-fc"></span></span><span class="v" id="rsi-vc">–</span></div>
+          <div class="rsi-reward"><span class="k">reward</span><span class="val" id="rsi-reward">–</span></div>
+        </div>
+      </div>
+      <ol class="rsi-log" id="rsi-log" aria-live="off"></ol>
+      <div class="rsi-foot"><span class="en">Rounds 1 and 2 replay measurements on an RTX series GPU (compute capability 8.6): the bundled counter-example, rejected at shape <span class="mono">[3, 1, 8]</span> with seed 17, and the <span class="mono">torch.compile</span> candidate on 16,384-row weights, the first of five runs. Rounds 3 and 4 illustrate later iterations.</span><span class="zh">第 1、2 轮为 RTX series GPU（compute capability 8.6）上的实测：自带反例在形状 <span class="mono">[3, 1, 8]</span>、seed 17 处未通过验证；<span class="mono">torch.compile</span> 候选取自 16,384 行权重 5 次运行中的第 1 次。第 3、4 轮为后续迭代的示意。</span></div>
+    </div>
+
+    <div class="head" style="margin-top:44px">
+      <h3 style="font-size:1.2rem"><span class="en">Evaluation method and reliability of the reward</span><span class="zh">评估机制与结果可靠性</span></h3>
+    </div>
+    <div class="pl-trust">
+      <div>
+        <span class="pl-tag">01</span>
+        <h4><span class="en">Correctness as the precondition</span><span class="zh">以正确性为前提</span></h4>
+        <p><span class="en">Benchmarking starts only after all 26 cases match the exact reference in every element, including the three large shapes that are benchmarked. A candidate that fails verification receives <code>null</code>, whatever its speed.</span><span class="zh">26 个用例逐元素与精确参考结果一致后才开始性能评估，其中包括用于计时的三个大形状。未通过验证的候选 reward 为 <code>null</code>，与速度无关。</span></p>
+      </div>
+      <div>
+        <span class="pl-tag">02</span>
+        <h4><span class="en">Consistent across independent runs</span><span class="zh">多次独立运行结果一致</span></h4>
+        <table class="pl-runs">
+          <thead><tr><th><span class="en">Weights</span><span class="zh">权重规模</span></th><th><span class="en">Reward, five independent runs</span><span class="zh">5 次独立运行的 reward</span></th><th><span class="en">Highest vs lowest</span><span class="zh">最大与最小相差</span></th></tr></thead>
+          <tbody>
+            <tr><td>16,384 × 4,096</td><td>3.48 · 3.48 · 3.46 · 3.48 · 3.48</td><td>0.6%</td></tr>
+            <tr><td>65,536 × 4,096</td><td>3.97 · 3.98 · 3.98 · 3.98 · 3.98</td><td>0.2%</td></tr>
+          </tbody>
+        </table>
+        <p><span class="en">Each run starts a new process and repeats verification and benchmarking. Across the five runs, the highest and the lowest reward (the aggregate speed-up) differ by less than 1%. RTX series GPU (compute capability 8.6), no other workload on the GPU, 43 to 51 °C.</span><span class="zh">每次运行均新建进程，重新执行验证与性能评估。五次独立运行中，reward（汇总加速比）的最大值与最小值相差不到 1%。RTX series GPU（compute capability 8.6），测试期间 GPU 无其他负载，温度 43 到 51 °C。</span></p>
+      </div>
+      <div>
+        <span class="pl-tag">03</span>
+        <h4><span class="en">Reproducible</span><span class="zh">可复现</span></h4>
+        <p><span class="en">One command reruns the whole evaluation. Each report includes the benchmark configuration and metrics: median and P95 per shape, the worst speed-up, the GPU, the PyTorch and CUDA versions, the seed and the number of repeats.</span><span class="zh">一条命令即可重新运行整个评估流程。每份报告包含测试配置与性能指标：各形状的中位数和 P95、最差加速比、GPU 型号、PyTorch 与 CUDA 版本、seed 和重复次数。</span></p>
+      </div>
+    </div>
+
+    <div class="pl-two">
+      <div>
+        <h3><span class="en">What the oracle returns</span><span class="zh">Oracle 返回的结果</span></h3>
+        <ul class="pl-list">
+          <li><span class="en"><b>Rejected</b> (exit code 1): the failing shape, the seed and <code>reward: null</code>.</span><span class="zh"><b>未通过</b>（exit code 1）：返回失败形状、seed，reward 为 <code>null</code>。</span></li>
+          <li><span class="en"><b>Verified</b> (exit code 0, with <code>--verify-only</code>): the number of cases passed.</span><span class="zh"><b>通过验证</b>（exit code 0，使用 <code>--verify-only</code>）：返回通过的用例数。</span></li>
+          <li><span class="en"><b>Benchmarked</b> (exit code 0): median and P95 in microseconds for each shape, the worst speed-up and the reward.</span><span class="zh"><b>完成评估</b>（exit code 0）：返回各形状的中位数和 P95（微秒）、最差加速比和 reward。</span></li>
+          <li><span class="en"><b>Reward</b> (the aggregate speed-up): the sum of the baseline medians over the sum of the candidate medians at widths 4095, 4096 and 4097; above 1 means faster than the baseline.</span><span class="zh"><b>reward</b>（汇总加速比）：宽度 4095、4096、4097 三个形状上，基线中位数之和除以候选中位数之和；大于 1 表示快于基线。</span></li>
+          <li><span class="en"><b>Timing</b>: inputs stay on the GPU, each shape is warmed up, and the baseline and the candidate are benchmarked alternately with CUDA events.</span><span class="zh"><b>计时</b>：输入预先驻留显存，每个形状先预热，再用 CUDA Event 对基线与候选交替计时。</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3><span class="en">Example runs</span><span class="zh">运行示例</span></h3>
+<div class="cmd-wrap"><div class="cmd-bar"><span><span class="en">verified · rejected · benchmarked</span><span class="zh">通过验证 · 未通过 · 完成评估</span></span><button class="copyicon" type="button" data-copy="python int4_oracle.py --device cpu --verify-only --candidate eager&#10;python int4_oracle.py --device cpu --verify-only --candidate drop-tail&#10;python int4_oracle.py --device cuda --candidate compiled --rows 16384 --repeats 30"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">python int4_oracle.py --device cpu --verify-only --candidate eager
+python int4_oracle.py --device cpu --verify-only --candidate drop-tail
+python int4_oracle.py --device cuda --candidate compiled --rows 16384 --repeats 30</pre></div>
+        <p><span class="en">To evaluate your own candidates, replace the factory function that builds the candidate; its signature is <code class="wrapok">(packed_uint8, scales_fp32, width, group) -&gt; output_fp32</code>.</span><span class="zh">评估自己的候选实现时，替换构造候选的工厂函数即可；函数签名为 <code class="wrapok">(packed_uint8, scales_fp32, width, group) -&gt; output_fp32</code>。</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="own">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">05</span>
+      <h2><span class="en">Integrating your implementation</span><span class="zh">接入自定义实现</span></h2>
+      <p>
+        <span class="en"><code>llm_probes.py</code> defines the test inputs and the independent references; <code>llm_kernels.py</code> contains the implementations under test. Replace the implementation and keep the reference. If your operator has Triton or CUDA sources, list them in <code>kernel_files</code> so that a replay can confirm which version ran. Registration takes a single Python file.</span>
+        <span class="zh"><code>llm_probes.py</code> 定义测试输入与独立参考实现，<code>llm_kernels.py</code> 包含被测算子实现。替换实现，保留参考。若算子另有 Triton 或 CUDA 源文件，将其列入 <code>kernel_files</code>，回放时可核对所运行的版本。注册入口只需一个 Python 文件。</span>
+      </p>
+    </div>
+    <div class="pl-two">
+      <div>
+        <h3><span class="en">Command line</span><span class="zh">命令行</span></h3>
+        <p><span class="en">The four templates register through one file. <code>aritheia ops</code> applies the same shape sweep, attribution, shrinking and offline replay as for built-in operators.</span><span class="zh">四个模板通过一个文件注册。<code>aritheia ops</code> 对其执行与内置算子相同的形状扫描、归因、收缩和离线回放。</span></p>
+<div class="cmd-wrap"><div class="cmd-bar"><span>llm_plugin.py</span><button class="copyicon" type="button" data-copy="from aritheia import register_operator&#10;from llm_probes import PROBES&#10;&#10;for operator in PROBES:&#10;    register_operator(operator)"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">from aritheia import register_operator
+from llm_probes import PROBES
+
+for operator in PROBES:
+    register_operator(operator)</pre></div>
+      </div>
+      <div>
+        <h3><span class="en">In pytest or your own process</span><span class="zh">在 pytest 或进程内调用</span></h3>
+        <p><span class="en">Pass a candidate function; a mismatch in any element raises an exception that reports the shape, seed and device. A BF16 output is compared after a lossless conversion to FP32, and a data type that cannot represent a case exactly raises <code>NotApplicable</code>, as on the command line.</span><span class="zh">传入候选函数；任一元素不一致即抛出异常，并报告形状、seed 和设备。BF16 输出先无损转换为 FP32 再比对；无法精确表示该用例的数据类型会抛出 <code>NotApplicable</code>，与命令行的处理一致。</span></p>
+<div class="cmd-wrap"><div class="cmd-bar"><span>pytest</span><button class="copyicon" type="button" data-copy="from llm_probes import PROBES&#10;from verify_llm import assert_probe_exact&#10;&#10;int4 = next(op for op in PROBES if op.name == &quot;llm_int4_dequant&quot;)&#10;assert_probe_exact(int4, {&quot;width&quot;: 33, &quot;group&quot;: 8, &quot;dtype&quot;: &quot;fp32&quot;},&#10;                   candidate=lambda packed, scales: my_int4_kernel(packed, scales, 33, 8),&#10;                   seed=17, device=&quot;cuda:0&quot;)"><svg class="ic-copy" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.3"/></svg><svg class="ic-ok" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg><span class="sr-only"><span class="en">Copy</span><span class="zh">复制</span></span></button></div>
+<pre class="cmd">from llm_probes import PROBES
+from verify_llm import assert_probe_exact
+
+int4 = next(op for op in PROBES if op.name == &quot;llm_int4_dequant&quot;)
+assert_probe_exact(int4, {&quot;width&quot;: 33, &quot;group&quot;: 8, &quot;dtype&quot;: &quot;fp32&quot;},
+                   candidate=lambda packed, scales: my_int4_kernel(packed, scales, 33, 8),
+                   seed=17, device=&quot;cuda:0&quot;)</pre></div>
+      </div>
+    </div>
+    <div class="pl-src">
+      <a href="https://github.com/INTOSYN/aritheia/blob/main/plug-in/README.md" data-repo="/blob/main/plug-in/README.md" target="_blank" rel="noopener">README.md</a>
+      <a href="https://github.com/INTOSYN/aritheia/blob/main/plug-in/llm_plugin.py" data-repo="/blob/main/plug-in/llm_plugin.py" target="_blank" rel="noopener">llm_plugin.py</a>
+      <a href="https://github.com/INTOSYN/aritheia/blob/main/plug-in/llm_probes.py" data-repo="/blob/main/plug-in/llm_probes.py" target="_blank" rel="noopener">llm_probes.py</a>
+      <a href="https://github.com/INTOSYN/aritheia/blob/main/plug-in/llm_kernels.py" data-repo="/blob/main/plug-in/llm_kernels.py" target="_blank" rel="noopener">llm_kernels.py</a>
+      <a href="https://github.com/INTOSYN/aritheia/blob/main/plug-in/verify_llm.py" data-repo="/blob/main/plug-in/verify_llm.py" target="_blank" rel="noopener">verify_llm.py</a>
+      <a href="https://github.com/INTOSYN/aritheia/blob/main/plug-in/int4_oracle.py" data-repo="/blob/main/plug-in/int4_oracle.py" target="_blank" rel="noopener">int4_oracle.py</a>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="contribute">
+  <div class="wrap">
+    <div class="head">
+      <span class="sec-no">06</span>
+      <h2><span class="en">Contributing templates</span><span class="zh">贡献模板</span></h2>
+      <p>
+        <span class="en">The library expands to cover operators used in production. Contributions of new templates are welcome; an accepted template runs for every user with the same command.</span>
+        <span class="zh">模板库将持续扩展，覆盖实际生产环境中的算子。欢迎贡献新的模板；收录后的模板，所有用户均可用同一条命令运行。</span>
+      </p>
+    </div>
+    <div class="pl-two">
+      <div>
+        <h3><span class="en">What a template contains</span><span class="zh">模板的组成</span></h3>
+        <ul class="pl-list">
+          <li><span class="en">A case generator with exactly representable reference outputs, computed independently of the implementation under test.</span><span class="zh">用例生成器：参考结果可精确表示，且独立于被测实现计算。</span></li>
+          <li><span class="en">The implementation under test, as a function that can be replaced with another implementation.</span><span class="zh">被测实现：以函数形式提供，便于替换为其他实现。</span></li>
+          <li><span class="en">A unit test with at least one implementation that is expected to fail verification.</span><span class="zh">单元测试：包含至少一个预期无法通过验证的实现。</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3><span class="en">How to contribute</span><span class="zh">参与方式</span></h3>
+        <p><span class="en">Titles carry tags in a fixed order: the area, your platform (for example <code>[NVIDIA]</code>, <code>[Apple]</code> or <code>[TPU]</code>) and the type.</span><span class="zh">标题按固定顺序带上标签：模块、所用平台（如 <code>[NVIDIA]</code>、<code>[Apple]</code>、<code>[TPU]</code>，按实际填写）和类型。</span></p>
+        <ul class="pl-list">
+          <li><span class="en"><a href="https://github.com/INTOSYN/aritheia/tree/main/plug-in" data-repo="/tree/main/plug-in" target="_blank" rel="noopener">Open a pull request</a> that adds your template to the <code>plug-in</code> folder. Title: <code>[plug-in] [NVIDIA] Add &lt;operator&gt;</code>.</span><span class="zh"><a href="https://github.com/INTOSYN/aritheia/tree/main/plug-in" data-repo="/tree/main/plug-in" target="_blank" rel="noopener">提交 pull request</a>，将模板加入 <code>plug-in</code> 目录。标题格式：<code>[plug-in] [NVIDIA] Add &lt;算子名&gt;</code>。</span></li>
+          <li><span class="en"><a href="https://github.com/INTOSYN/aritheia/discussions/new?category=ideas&amp;title=%5Bplug-in%5D%20%5BProposal%5D%20" data-repo="/discussions/new?category=ideas&amp;title=%5Bplug-in%5D%20%5BProposal%5D%20" target="_blank" rel="noopener">Start a discussion</a> to propose an operator for a new template, or to share verification results. Title: <code>[plug-in] [TPU] [Proposal] …</code> or <code>[plug-in] [Apple] [Result] …</code>.</span><span class="zh">在 <a href="https://github.com/INTOSYN/aritheia/discussions/new?category=ideas&amp;title=%5Bplug-in%5D%20%5BProposal%5D%20" data-repo="/discussions/new?category=ideas&amp;title=%5Bplug-in%5D%20%5BProposal%5D%20" target="_blank" rel="noopener">Discussions</a> 中提议新增算子，或分享验证结果。标题格式：<code>[plug-in] [TPU] [Proposal] …</code> 或 <code>[plug-in] [Apple] [Result] …</code>。</span></li>
+          <li><span class="en"><a href="https://github.com/INTOSYN/aritheia/issues/new?template=plugin-bug.yml" data-repo="/issues/new?template=plugin-bug.yml" target="_blank" rel="noopener">Open an issue</a> for an actual problem: a wrong result that a template reports, a defect in a template, or a performance problem such as a regression after an upgrade. Title: <code>[plug-in] [NVIDIA] [Bug] …</code> or <code>[plug-in] [NVIDIA] [Perf] …</code>.</span><span class="zh">issue 用于实际问题：模板查出的计算错误、模板自身的缺陷，以及性能问题（如升级后的性能回退）。<a href="https://github.com/INTOSYN/aritheia/issues/new?template=plugin-bug.yml" data-repo="/issues/new?template=plugin-bug.yml" target="_blank" rel="noopener">提交 issue</a> 时标题格式：<code>[plug-in] [NVIDIA] [Bug] …</code> 或 <code>[plug-in] [NVIDIA] [Perf] …</code>。</span></li>
+        </ul>
+        <p style="margin-top:6px"><a class="btn" href="https://github.com/INTOSYN/aritheia/tree/main/plug-in" data-repo="/tree/main/plug-in" target="_blank" rel="noopener"><span class="en">View the folder on GitHub</span><span class="zh">在 GitHub 上查看目录</span></a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© INTOSYN</span>
+    <a href="../index.html"><span class="en">Home</span><span class="zh">首页</span></a>
+    <a href="../details.html"><span class="en">Technical details</span><span class="zh">技术细节</span></a>
+    <a href="https://github.com/INTOSYN/aritheia" data-repo="" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://github.com/INTOSYN/aritheia/blob/main/LICENSE" data-repo="/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a>
+    <p class="coop"><span class="en">Template proposals and questions: <a href="https://github.com/INTOSYN/aritheia/discussions" data-repo="/discussions" target="_blank" rel="noopener">GitHub Discussions</a>. Wrong results and performance problems: <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub issues</a>. Email: <a href="mailto:levi@aritheia.com" data-mail="contact" data-mail-text="">levi@aritheia.com</a>.</span><span class="zh">模板提议与使用交流请到 <a href="https://github.com/INTOSYN/aritheia/discussions" data-repo="/discussions" target="_blank" rel="noopener">GitHub Discussions</a>，计算错误与性能问题请提交 <a href="https://github.com/INTOSYN/aritheia/issues" data-repo="/issues" target="_blank" rel="noopener">GitHub issue</a>，也可发送邮件至 <a href="mailto:levi@aritheia.com" data-mail="contact" data-mail-text="">levi@aritheia.com</a>。</span></p>
+  </div>
+</footer>
+
+<script src="../site.js"></script>
+<script>
+/* The loop animation: a small state machine over four example rounds. */
+(function () {
+  var box = document.getElementById('rsi-anim');
+  if (!box) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $('rsi-grid'), code = $('rsi-code'), note = $('rsi-note'), log = $('rsi-log'), toggle = $('rsi-toggle');
+  var steps = {};
+  Array.prototype.forEach.call(box.querySelectorAll('.rsi-steps li'), function (li) { steps[li.getAttribute('data-step')] = li; });
+  var cells = [];
+  for (var i = 0; i < 26; i++) { var c = document.createElement('i'); grid.appendChild(c); cells.push(c); }
+
+  function two(en, zh) { return '<span class="en">' + en + '</span><span class="zh">' + zh + '</span>'; }
+  var ROUNDS = [
+    { name: 'candidate_v1',
+      code: ['<span class="c"># dequantise, then clear the odd tail</span>', 'out = sign(codes) * scales', 'if width % 2: out[:, -1] = 0'],
+      fail: 0,
+      why: two('Element <span class="mono">[0, 0]</span>: returned 0, reference −8. The last column is not computed for an odd width.', '元素 <span class="mono">[0, 0]</span>：输出 0，参考结果 −8。奇数宽度下末列未计算。'),
+      back: two('failing shape <span class="mono">[3, 1, 8]</span>, seed 17', '失败形状 <span class="mono">[3, 1, 8]</span>，seed 17') },
+    { name: 'candidate_v2',
+      code: ['<span class="c"># keep the tail column, then compile</span>', 'codes = pairs.flatten(1)[:, :width]', 'kernel = torch.compile(dequant)'],
+      base: 9290, cand: 2671, runs: '3.46–3.48' },
+    { name: 'candidate_v3',
+      code: ['<span class="c"># skip the sign step to save a pass</span>', 'codes = pairs.flatten(1)[:, :width]', 'out = codes * scales'],
+      fail: 3,
+      why: two('Negative codes decode as 8 to 15: the sign bit is treated as magnitude.', '负值被解码为 8 到 15：符号位被当作数值位处理。'),
+      back: two('failing shape and seed returned', '已返回失败形状和 seed') },
+    { name: 'candidate_v4',
+      code: ['<span class="c"># fuse sign and scale in one pass</span>', 'codes = pairs.flatten(1)[:, :width]', 'out = fused_sign_scale(codes, scales)'],
+      base: 9290, cand: 2230 }
+  ];
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var timer = null, paused = false, queue = [], best = null, lap = 0;
+
+  function at(ms, fn) { queue.push([ms, fn]); }
+  function pump() {
+    if (paused || !queue.length) return;
+    var item = queue.shift();
+    timer = setTimeout(function () { timer = null; item[1](); pump(); }, reduce ? 0 : item[0]);
+  }
+  function light(name, cls) {
+    for (var k in steps) steps[k].className = '';
+    if (name) steps[name].className = 'on' + (cls ? ' ' + cls : '');
+  }
+  function fmt(x) { return x.toFixed(2); }
+  function reset() {
+    cells.forEach(function (c) { c.className = ''; });
+    note.innerHTML = '';
+    $('rsi-fb').style.width = '0'; $('rsi-fc').style.width = '0';
+    $('rsi-vb').textContent = '–'; $('rsi-vc').textContent = '–';
+    var r = $('rsi-reward'); r.textContent = '–'; r.className = 'val';
+  }
+  function addLog(html) {
+    var li = document.createElement('li'); li.innerHTML = html; log.appendChild(li);
+    while (log.children.length > 4) log.removeChild(log.firstChild);
+  }
+
+  function round(idx) {
+    var R = ROUNDS[idx], no = lap * ROUNDS.length + idx + 1;
+    at(500, function () {
+      reset(); light('gen');
+      $('rsi-round').textContent = no; $('rsi-cand').textContent = R.name; code.innerHTML = '<span class="caret"></span>';
+    });
+    R.code.forEach(function (line, j) {
+      at(420, function () { code.innerHTML = R.code.slice(0, j + 1).join('\n') + (j < R.code.length - 1 ? '\n<span class="caret"></span>' : ''); });
+    });
+    at(500, function () { light('verify'); });
+    var failAt = typeof R.fail === 'number' ? R.fail : -1;
+    for (var i = 0; i < 26; i++) {
+      (function (i) {
+        if (failAt >= 0 && i > failAt) return;
+        at(i === 0 ? 250 : 85, function () { cells[i].className = i === failAt ? 'bad' : 'ok'; });
+      })(i);
+    }
+    if (failAt >= 0) {
+      at(350, function () {
+        light('verify', 'bad');
+        for (var i = failAt + 1; i < 26; i++) cells[i].className = 'skip';
+        note.innerHTML = R.why;
+        var r = $('rsi-reward'); r.textContent = 'null'; r.className = 'val null';
+      });
+      at(1700, function () {
+        light('back', 'bad');
+        addLog('<span class="mono">' + R.name + '</span><span class="st rej">' + two('rejected', '未通过') + '</span><span>' + R.back + ' · reward null</span>');
+      });
+      at(1900, function () {});
+    } else {
+      at(350, function () {
+        light('verify', 'good');
+        note.innerHTML = two('26 of 26 cases match the exact reference in every element.', '26 个用例全部通过，逐元素与精确参考结果一致。');
+      });
+      at(900, function () {
+        light('time');
+        $('rsi-fb').style.width = '100%'; $('rsi-fc').style.width = (100 * R.cand / R.base).toFixed(1) + '%';
+      });
+      at(900, function () {
+        $('rsi-vb').textContent = R.base + ' µs'; $('rsi-vc').textContent = R.cand + ' µs';
+        var val = R.base / R.cand, r = $('rsi-reward');
+        r.textContent = fmt(val); r.className = 'val' + (val > 1 ? ' up' : '');
+      });
+      at(1300, function () {
+        var val = R.base / R.cand, isBest = best === null || val > best;
+        if (isBest) { best = val; $('rsi-best').textContent = fmt(val); }
+        light('back', 'good');
+        addLog('<span class="mono">' + R.name + '</span><span class="st acc">' + two('benchmarked', '完成评估') + '</span><span>reward ' + fmt(val) + (R.runs ? two(' · five runs ', ' · 5 次运行 ') + R.runs : '') + '</span>' +
+               (isBest ? '<span class="best">' + two('new best', '刷新最佳') + '</span>' : ''));
+      });
+      at(1900, function () {});
+    }
+  }
+  function schedule() {
+    for (var i = 0; i < ROUNDS.length; i++) round(i);
+    at(2400, function () {
+      if (reduce) return;                       /* reduced motion: stop on the final state */
+      lap = 0; best = null; $('rsi-best').textContent = '–'; log.innerHTML = '';
+      schedule();
+    });
+  }
+
+  toggle.addEventListener('click', function () {
+    paused = !paused;
+    toggle.innerHTML = paused ? two('Play', '播放') : two('Pause', '暂停');
+    if (paused) { /* the step in flight finishes; nothing new starts */ } else if (!timer) pump();
+  });
+
+  schedule();
+  if (reduce) { toggle.hidden = true; pump(); return; }
+  /* Start when the animation scrolls into view, so the first round is not missed. */
+  if ('IntersectionObserver' in window) {
+    var started = false;
+    new IntersectionObserver(function (entries, obs) {
+      if (entries[0].isIntersecting && !started) { started = true; obs.disconnect(); pump(); }
+    }, { threshold: 0.25 }).observe(box);
+  } else pump();
+})();
+</script>
+</body>
+</html>
